@@ -47,6 +47,7 @@ export interface QuizQuestion {
   questionImage?: QuizImage;
   options: QuizOption[];
   correctIndex: number;
+  hint?: string;
   explanation?: string;
   // Grid CAPTCHA fields
   gridTheme?: 'purple-blue' | 'dark-neon' | 'blue-captcha';
@@ -77,6 +78,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { text: 'D. Automatic Innovation' },
     ],
     correctIndex: 1,
+    hint: 'Think about smart machines made by humans (not natural!) that can learn and solve problems.',
     explanation:
       'Artificial Intelligence enables computers to perform tasks that usually require human intelligence, such as learning, reasoning, and recognizing patterns.',
   },
@@ -89,6 +91,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     instruction: 'Select all the logos that represent Generative AI tools.',
     options: [],
     correctIndex: 0,
+    hint: 'Look for 5 AI chatbots and image creators, and skip everyday office apps, operating systems, or media players.',
     explanation:
       'ChatGPT, Google Gemini, Claude, Midjourney, and DeepSeek are Generative AI tools, while Excel, Windows, PowerPoint, and VLC are traditional software applications.',
     gridTiles: [
@@ -115,6 +118,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { text: 'D. 2022' },
     ],
     correctIndex: 0,
+    hint: 'AI research began much earlier than modern smartphones, back in the mid-1950s at the Dartmouth Conference.',
     explanation:
       'AI was formally founded as an academic discipline at the Dartmouth Conference in the summer of 1956.',
   },
@@ -126,6 +130,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     instruction: 'Tap an AI tool on the left, then tap its creator company on the right.',
     options: [],
     correctIndex: 0,
+    hint: 'Start with the easiest clues: think about which search giant built Gemini, and which parent company owns Facebook and Llama.',
     explanation:
       'ChatGPT is built by OpenAI, Gemini by Google, Claude by Anthropic, and Llama by Meta.',
     leftPairs: [
@@ -153,6 +158,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { text: 'D. Steve Jobs' },
     ],
     correctIndex: 2,
+    hint: 'He was a pioneering computer scientist in the 1950s, not one of today’s famous tech company founders.',
     explanation:
       'Computer scientist John McCarthy coined the term "Artificial Intelligence" in 1955 and helped organize the 1956 Dartmouth Conference.',
   },
@@ -164,6 +170,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     instruction: 'Arrange the following steps in the correct sequence.',
     options: [],
     correctIndex: 0,
+    hint: 'Think of studying for a test: first gather your books, organize your notes, practice studying, and finally check how well you learned.',
     explanation:
       'Building an AI model follows a clear pipeline: Collect data, Prepare data, Train the model, and Evaluate the model.',
     sequenceSteps: [
@@ -205,6 +212,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { text: 'D. Search' },
     ],
     correctIndex: 2,
+    hint: 'It starts with the letter "P" and means nudging or asking an AI what to write, answer, or create.',
     explanation:
       'A prompt is the text, question, or instruction you type to guide an AI tool toward the response you want.',
   },
@@ -217,6 +225,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     instruction: 'Select all applicable tiles.',
     options: [],
     correctIndex: 0,
+    hint: 'Pick the 5 terms about how AI thinks, learns, and talks, and skip hardware cables, ports, and wireless standards.',
     explanation:
       'Hallucination, LLM, Neural Network, Prompt and Machine Learning are commonly used AI terms.',
     gridTiles: [
@@ -243,6 +252,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { text: 'D. Light Link Module' },
     ],
     correctIndex: 1,
+    hint: 'These AI systems read huge amounts of text so they can understand and write human words and sentences.',
     explanation:
       'A Large Language Model (LLM) is an AI model trained on vast amounts of text so it can understand and generate human-like language.',
   },
@@ -255,6 +265,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     instruction: 'Select all applicable images.',
     options: [],
     correctIndex: 0,
+    hint: 'Choose the 5 smart everyday features that learn patterns, predict, or understand speech and faces, rather than simple basic gadgets.',
     explanation:
       'Artificial Intelligence is already part of our everyday lives, from traffic predictions and entertainment recommendations to smartphone security and voice assistants.',
     gridTiles: [

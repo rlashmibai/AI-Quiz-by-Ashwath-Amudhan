@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Link2, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lightbulb, Link2, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import { CaptchaPairItem } from '@/data/questions';
 import {
@@ -25,6 +25,7 @@ interface CaptchaPairsChallengeProps {
   instruction: string;
   leftPairs: CaptchaPairItem[];
   rightPairs: Array<{ id: string; label: string; logoSrc: string }>;
+  hint?: string;
   explanation?: string;
   isLastQuestion: boolean;
   savedState?: PairsSavedState;
@@ -62,6 +63,7 @@ export function CaptchaPairsChallenge({
   instruction,
   leftPairs,
   rightPairs,
+  hint,
   explanation,
   isLastQuestion,
   savedState,
@@ -83,6 +85,7 @@ export function CaptchaPairsChallenge({
   );
   const [verified, setVerified] = useState<boolean>(savedState?.verified ?? false);
   const [passed, setPassed] = useState<boolean>(savedState?.passed ?? false);
+  const [showHint, setShowHint] = useState<boolean>(false);
   const [lines, setLines] = useState<LineCoords[]>([]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -221,6 +224,40 @@ export function CaptchaPairsChallenge({
           <p className="text-sm sm:text-lg opacity-95 font-medium leading-snug">
             {instruction}
           </p>
+
+          {!verified && hint && (
+            <div className="pt-1 space-y-2">
+              <motion.button
+                whileTap={{ scale: 0.94 }}
+                type="button"
+                aria-expanded={showHint}
+                onClick={() => {
+                  playTapSound();
+                  setShowHint((prev) => !prev);
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl border border-amber-300/60 bg-amber-300/20 hover:bg-amber-300/30 text-amber-100 transition-colors cursor-pointer"
+              >
+                <Lightbulb className="w-4 h-4 text-amber-200 shrink-0" />
+                <span>{showHint ? 'Hide Hint' : 'Show Hint'}</span>
+              </motion.button>
+
+              {showHint && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                  role="note"
+                  className="rounded-xl border border-amber-200 bg-amber-50/95 p-2.5 sm:p-3 text-amber-950 text-xs sm:text-sm font-medium leading-snug flex items-start gap-2"
+                >
+                  <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="font-bold">Hint: </strong>
+                    {hint}
+                  </span>
+                </motion.div>
+              )}
+            </div>
+          )}
         </div>
 
         {!verified ? (

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Lightbulb,
   Volume2,
   VolumeX,
   XCircle,
@@ -22,6 +23,7 @@ import {
 import { CaptchaGridChallenge, GridSavedState } from './CaptchaGridChallenge';
 import { CaptchaPairsChallenge, PairsSavedState } from './CaptchaPairsChallenge';
 import { CaptchaSequenceChallenge, SequenceSavedState } from './CaptchaSequenceChallenge';
+import { CorrectAnswerConfetti } from './CorrectAnswerConfetti';
 import { FullscreenButton, OfflineIndicator, PWAInstallButton } from './PWAControls';
 import { QuizResultsScreen } from './QuizResultsScreen';
 
@@ -42,6 +44,7 @@ export function QuizApp() {
   const [shuffleSeed, setShuffleSeed] = useState(101);
   const [answersById, setAnswersById] = useState<Record<number, SavedAnswerEntry>>({});
   const [correctCount, setCorrectCount] = useState(0);
+  const [confettiBurstKey, setConfettiBurstKey] = useState(0);
   const [muted, setMuted] = useState(false);
 
   const {
@@ -121,6 +124,7 @@ export function QuizApp() {
     setAnswersById({});
     setCurrentIndex(0);
     setCorrectCount(0);
+    setConfettiBurstKey(0);
     setPhase('quiz');
   };
 
@@ -131,6 +135,7 @@ export function QuizApp() {
     setAnswersById({});
     setCurrentIndex(0);
     setCorrectCount(0);
+    setConfettiBurstKey(0);
     setPhase('welcome');
   };
 
@@ -148,6 +153,7 @@ export function QuizApp() {
     const isCorrect = optionIndex === question.correctIndex;
     if (isCorrect) {
       playCorrectSound();
+      setConfettiBurstKey((prev) => prev + 1);
     } else {
       playIncorrectSound();
     }
@@ -165,6 +171,10 @@ export function QuizApp() {
     entry: SavedAnswerEntry
   ) => {
     if (answersById[questionId] || advancingRef.current) return;
+
+    if (isCorrect) {
+      setConfettiBurstKey((prev) => prev + 1);
+    }
 
     setAnswersById((prev) => ({
       ...prev,
@@ -265,6 +275,7 @@ export function QuizApp() {
 
   return (
     <main className="min-h-dvh w-full flex flex-col p-2.5 sm:p-4 md:p-6 overflow-y-auto">
+      <CorrectAnswerConfetti burstKey={confettiBurstKey} />
       <motion.div
         key={currentQuestion.id}
         initial={{ opacity: 0, y: 10 }}
@@ -359,6 +370,7 @@ export function QuizApp() {
               instruction={currentQuestion.instruction ?? 'Select all applicable tiles.'}
               theme={currentQuestion.gridTheme ?? 'blue-captcha'}
               tiles={currentQuestion.gridTiles}
+              hint={currentQuestion.hint}
               explanation={currentQuestion.explanation}
               isLastQuestion={isLastQuestion}
               savedState={savedEntry?.kind === 'grid' ? savedEntry.state : undefined}
@@ -380,6 +392,7 @@ export function QuizApp() {
               }
               leftPairs={currentQuestion.leftPairs}
               rightPairs={currentQuestion.rightPairs}
+              hint={currentQuestion.hint}
               explanation={currentQuestion.explanation}
               isLastQuestion={isLastQuestion}
               savedState={savedEntry?.kind === 'pairs' ? savedEntry.state : undefined}
@@ -398,6 +411,7 @@ export function QuizApp() {
                 currentQuestion.instruction ?? 'Arrange the steps in order.'
               }
               steps={currentQuestion.sequenceSteps}
+              hint={currentQuestion.hint}
               explanation={currentQuestion.explanation}
               isLastQuestion={isLastQuestion}
               savedState={savedEntry?.kind === 'sequence' ? savedEntry.state : undefined}
@@ -438,6 +452,7 @@ function StandardQuestionCard({
   onSelectOption,
   onProceedNext,
 }: StandardQuestionCardProps) {
+  const [showHint, setShowHint] = useState(false);
   const hasAnswered = selectedOptionIndex !== null;
   const isCorrectSelection =
     hasAnswered && selectedOptionIndex === question.correctIndex;
@@ -446,9 +461,49 @@ function StandardQuestionCard({
 
   return (
     <section className="flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6 md:p-8 flex flex-col justify-between gap-4 sm:gap-5">
-      <h2 className="font-display text-xl sm:text-2xl md:text-3xl lg:text-[2.15rem] font-bold text-[#0f2942] leading-snug">
-        {question.question}
-      </h2>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="font-display text-xl sm:text-2xl md:text-3xl lg:text-[2.15rem] font-bold text-[#0f2942] leading-snug flex-1 min-w-[220px]">
+            {question.question}
+          </h2>
+
+          {!hasAnswered && question.hint && (
+            <motion.button
+              whileTap={{ scale: 0.94 }}
+              type="button"
+              aria-expanded={showHint}
+              onClick={() => {
+                playTapSound();
+                setShowHint((prev) => !prev);
+              }}
+              className={`inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-[44px] px-3.5 py-2 text-sm sm:text-base font-semibold rounded-xl border transition-colors cursor-pointer shrink-0 ${
+                showHint
+                  ? 'border-amber-400 bg-amber-100 text-amber-950'
+                  : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+              }`}
+            >
+              <Lightbulb className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 shrink-0" />
+              <span>{showHint ? 'Hide Hint' : 'Hint'}</span>
+            </motion.button>
+          )}
+        </div>
+
+        {!hasAnswered && showHint && question.hint && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+            role="note"
+            className="rounded-xl sm:rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-amber-950 flex items-start gap-2.5"
+          >
+            <Lightbulb className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-sm sm:text-base lg:text-lg font-medium leading-snug">
+              <span className="font-bold">Hint: </span>
+              {question.hint}
+            </p>
+          </motion.div>
+        )}
+      </div>
 
       {question.questionImage && (
         <div className="w-full rounded-xl border border-slate-200/80 bg-white p-2.5 flex items-center justify-center">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Cpu, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Cpu, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import { CaptchaSequenceStep } from '@/data/questions';
 import {
@@ -23,6 +23,7 @@ interface CaptchaSequenceChallengeProps {
   question: string;
   instruction: string;
   steps: CaptchaSequenceStep[];
+  hint?: string;
   explanation?: string;
   isLastQuestion: boolean;
   savedState?: SequenceSavedState;
@@ -54,6 +55,7 @@ export function CaptchaSequenceChallenge({
   question,
   instruction,
   steps,
+  hint,
   explanation,
   isLastQuestion,
   savedState,
@@ -72,6 +74,7 @@ export function CaptchaSequenceChallenge({
   const [selectedOrder, setSelectedOrder] = useState<string[]>(savedState?.selectedOrder ?? []);
   const [verified, setVerified] = useState<boolean>(savedState?.verified ?? false);
   const [passed, setPassed] = useState<boolean>(savedState?.passed ?? false);
+  const [showHint, setShowHint] = useState<boolean>(false);
 
   const handleToggleStep = (stepId: string) => {
     if (verified) return;
@@ -137,6 +140,40 @@ export function CaptchaSequenceChallenge({
           <p className="text-sm sm:text-[1.05rem] text-indigo-100 font-medium leading-snug">
             {instruction}
           </p>
+
+          {!verified && hint && (
+            <div className="pt-0.5 space-y-1.5">
+              <motion.button
+                whileTap={{ scale: 0.94 }}
+                type="button"
+                aria-expanded={showHint}
+                onClick={() => {
+                  playTapSound();
+                  setShowHint((prev) => !prev);
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 text-xs sm:text-sm font-semibold rounded-xl border border-amber-300/60 bg-amber-300/20 hover:bg-amber-300/30 text-amber-100 transition-colors cursor-pointer"
+              >
+                <Lightbulb className="w-4 h-4 text-amber-200 shrink-0" />
+                <span>{showHint ? 'Hide Hint' : 'Show Hint'}</span>
+              </motion.button>
+
+              {showHint && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+                  role="note"
+                  className="rounded-xl border border-amber-200 bg-amber-50/95 p-2.5 text-amber-950 text-xs sm:text-sm font-medium leading-snug flex items-start gap-2"
+                >
+                  <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>
+                    <strong className="font-bold">Hint: </strong>
+                    {hint}
+                  </span>
+                </motion.div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Arrow-Connected Sequence Slots */}
