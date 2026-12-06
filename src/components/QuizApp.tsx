@@ -4,8 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BrainCircuit,
   CheckCircle2,
+  Compass,
   Lightbulb,
+  Medal,
+  Rocket,
+  Sparkles,
+  Trophy,
   Volume2,
   VolumeX,
   XCircle,
@@ -28,6 +34,57 @@ import { FullscreenButton, OfflineIndicator, PWAInstallButton } from './PWAContr
 import { QuizResultsScreen } from './QuizResultsScreen';
 
 type QuizPhase = 'welcome' | 'quiz' | 'results';
+
+const WELCOME_ACHIEVEMENT_TIERS = [
+  {
+    range: '0–20',
+    title: 'AI Explorer',
+    Icon: Compass,
+    cardClass: 'bg-teal-50/90 border-teal-200 text-teal-950',
+    iconClass: 'bg-teal-600 text-white',
+    rangeClass: 'text-teal-700',
+  },
+  {
+    range: '21–40',
+    title: 'AI Beginner',
+    Icon: Lightbulb,
+    cardClass: 'bg-amber-50/90 border-amber-200 text-amber-950',
+    iconClass: 'bg-amber-500 text-white',
+    rangeClass: 'text-amber-700',
+  },
+  {
+    range: '41–60',
+    title: 'AI Learner',
+    Icon: BrainCircuit,
+    cardClass: 'bg-violet-50/90 border-violet-200 text-violet-950',
+    iconClass: 'bg-violet-600 text-white',
+    rangeClass: 'text-violet-700',
+  },
+  {
+    range: '61–80',
+    title: 'AI Enthusiast',
+    Icon: Rocket,
+    cardClass: 'bg-sky-50/90 border-sky-200 text-sky-950',
+    iconClass: 'bg-blue-600 text-white',
+    rangeClass: 'text-blue-700',
+  },
+  {
+    range: '81–90',
+    title: 'AI Expert',
+    Icon: Medal,
+    cardClass: 'bg-indigo-50/90 border-indigo-200 text-indigo-950',
+    iconClass: 'bg-indigo-700 text-white',
+    rangeClass: 'text-indigo-700',
+  },
+  {
+    range: '91–100',
+    title: 'AI Champion',
+    Icon: Trophy,
+    cardClass: 'bg-orange-50/90 border-orange-200 text-orange-950',
+    iconClass: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white',
+    rangeClass: 'text-orange-700',
+  },
+];
 
 type SavedAnswerEntry =
   | { kind: 'mcq'; selectedOptionIndex: number }
@@ -192,10 +249,10 @@ export function QuizApp() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: 'spring', stiffness: 320, damping: 26 }}
           aria-labelledby="quiz-welcome-title"
-          className="relative w-full flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm px-5 py-8 sm:px-10 sm:py-12 md:px-14 md:py-14 flex flex-col items-center justify-center text-center"
+          className="relative w-full flex-1 bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col min-[820px]:landscape:grid min-[820px]:landscape:grid-cols-12 lg:grid lg:grid-cols-12"
         >
           {/* Top-right exhibition controls: Offline badge + Fullscreen */}
-          <div className="absolute top-3.5 right-3.5 sm:top-5 sm:right-5 flex items-center gap-2">
+          <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 flex items-center gap-2">
             <OfflineIndicator isOnline={isOnline} />
             <FullscreenButton
               canFullscreen={canFullscreen}
@@ -204,44 +261,114 @@ export function QuizApp() {
             />
           </div>
 
-          <p className="text-lg sm:text-2xl font-medium text-slate-600">
-            Welcome to the
-          </p>
-
-          <h1
-            id="quiz-welcome-title"
-            className="mt-2 font-display text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#0f2942] leading-[1.12]"
-          >
-            Artificial Intelligence Quiz
-          </h1>
-
-          <p className="mt-2.5 sm:mt-3 text-xl sm:text-3xl font-semibold text-[#0d9488]">
-            by Tricky Toddlers
-          </p>
-
-          <p className="mt-5 sm:mt-6 text-base sm:text-xl text-slate-600">
-            Let&apos;s learn AI together!
-          </p>
-
-          <div className="mt-7 sm:mt-8 w-full sm:w-auto flex flex-col sm:flex-row items-center justify-center gap-3">
-            <motion.button
-              whileTap={{ scale: 0.95 }}
-              whileHover={{ scale: 1.02 }}
-              transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-              type="button"
-              onClick={handleStartQuiz}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-[56px] sm:min-h-[64px] px-8 sm:px-12 py-3.5 sm:py-4 text-lg sm:text-2xl font-semibold text-white bg-[#0f2942] hover:bg-[#163a5c] rounded-2xl shadow-sm transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0d9488]"
-            >
-              <span>Start Quiz</span>
-              <ArrowRight className="w-6 h-6 sm:w-7 sm:h-7" />
-            </motion.button>
-
-            <PWAInstallButton
-              isInstallable={isInstallable}
-              isInstalled={isInstalled}
-              isIOS={isIOS}
-              onInstall={install}
+          {/* Left / Top Hero Panel */}
+          <div className="relative overflow-hidden min-[820px]:landscape:col-span-6 lg:col-span-6 bg-gradient-to-br from-[#0f2942] via-[#14395c] to-[#0d9488] text-white px-5 pt-14 pb-8 sm:px-9 sm:py-10 lg:px-12 lg:py-12 flex flex-col justify-center items-center min-[820px]:landscape:items-start lg:items-start text-center min-[820px]:landscape:text-left lg:text-left">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-20"
+              style={{
+                backgroundImage: 'radial-gradient(rgba(255,255,255,0.45) 1px, transparent 1px)',
+                backgroundSize: '22px 22px',
+              }}
             />
+
+            <div className="relative z-10 max-w-xl w-full flex flex-col items-center min-[820px]:landscape:items-start lg:items-start">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/20 text-teal-100 text-xs sm:text-sm font-semibold tracking-wide mb-3 sm:mb-4">
+                <Sparkles className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                <span>School Innovation Exhibition</span>
+              </div>
+
+              <p className="text-base sm:text-xl font-medium text-teal-100/95">
+                Welcome to the
+              </p>
+
+              <h1
+                id="quiz-welcome-title"
+                className="mt-1.5 font-display text-3xl sm:text-4xl lg:text-5xl xl:text-[3.4rem] font-extrabold tracking-tight text-white leading-[1.1]"
+              >
+                Artificial Intelligence Quiz
+              </h1>
+
+              <p className="mt-2.5 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-teal-300">
+                by Tricky Toddlers
+              </p>
+
+              <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-100/90 leading-relaxed max-w-md">
+                Test your AI knowledge with interactive puzzles and unlock your achievement badge! Let&apos;s learn AI together!
+              </p>
+
+              <div className="mt-6 sm:mt-8 w-full sm:w-auto flex flex-col sm:flex-row items-center gap-3">
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  whileHover={{ scale: 1.02 }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+                  type="button"
+                  onClick={handleStartQuiz}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-[54px] sm:min-h-[60px] px-8 sm:px-10 py-3.5 text-lg sm:text-xl font-bold text-[#0f2942] bg-amber-300 hover:bg-amber-200 rounded-2xl shadow-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                >
+                  <span>Start Quiz</span>
+                  <ArrowRight className="w-6 h-6" />
+                </motion.button>
+
+                <PWAInstallButton
+                  isInstallable={isInstallable}
+                  isInstalled={isInstalled}
+                  isIOS={isIOS}
+                  onInstall={install}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right / Bottom Achievement Levels Showcase */}
+          <div className="min-[820px]:landscape:col-span-6 lg:col-span-6 bg-slate-50/70 p-4 sm:p-6 lg:p-8 flex flex-col justify-center">
+            <div className="space-y-3 sm:space-y-4">
+              <div className="flex items-center justify-between gap-2 pr-10 min-[820px]:landscape:pr-14 lg:pr-14">
+                <div>
+                  <h2 className="font-display text-lg sm:text-2xl font-bold text-[#0f2942]">
+                    AI Achievement Levels
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                    Earn your title based on your final score out of 100
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                {WELCOME_ACHIEVEMENT_TIERS.map((tier, idx) => {
+                  const TierIcon = tier.Icon;
+                  return (
+                    <motion.div
+                      key={tier.title}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 340,
+                        damping: 26,
+                        delay: 0.04 * idx,
+                      }}
+                      className={`rounded-2xl border p-3 sm:p-3.5 flex items-center gap-3 shadow-xs ${tier.cardClass}`}
+                    >
+                      <div
+                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${tier.iconClass}`}
+                        aria-hidden="true"
+                      >
+                        <TierIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className={`text-xs sm:text-sm font-extrabold tabular-nums ${tier.rangeClass}`}>
+                          Score {tier.range}
+                        </div>
+                        <div className="font-display text-base sm:text-lg font-bold leading-tight truncate">
+                          {tier.title}
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </motion.section>
       </main>
