@@ -7,9 +7,14 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+const LEGACY_INSTALLED_KEY = 'ai_quiz_pwa_installed';
+
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [justInstalled, setJustInstalled] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [isInIframe, setIsInIframe] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -18,21 +23,67 @@ export function usePWAInstall() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Register offline Service Worker
+    try {
+      setIsInIframe(window.self !== window.top);
+    } catch {
+      setIsInIframe(true);
+    }
+
+    // Clear any stale localStorage flag so install state always reflects real browser state
+    try {
+      window.localStorage.removeItem(LEGACY_INSTALLED_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+
+    // Register /sw.js (in dev, sw.js clears caches and bypasses fetch interception cleanly)
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
         // Silently ignore in unsupported embedded contexts
       });
+
+      if (process.env.NODE_ENV !== 'production' && 'caches' in window) {
+        caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((k) => k.startsWith('ai-quiz-offline-'))
+                .map((k) => caches.delete(k))
+            )
+          )
+          .catch(() => undefined);
+      }
     }
 
-    // Standalone / installed PWA check
-    const checkStandalone = () => {
-      const standalone =
-        window.matchMedia('(display-mode: standalone)').matches ||
-        (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-      setIsInstalled(standalone);
+    const navWithExtras = window.navigator as Navigator & {
+      standalone?: boolean;
+      getInstalledRelatedApps?: () => Promise<Array<{ platform: string; url?: string; id?: string }>>;
     };
-    checkStandalone();
+
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+
+    const updateInstallDisplayState = () => {
+      const standalone = standaloneQuery.matches || navWithExtras.standalone === true;
+      setIsStandalone(standalone);
+      if (standalone) {
+        setIsInstalled(true);
+      }
+    };
+
+    updateInstallDisplayState();
+
+    // Verify real installed PWAs via browser API if supported
+    if (typeof navWithExtras.getInstalledRelatedApps === 'function') {
+      navWithExtras
+        .getInstalledRelatedApps()
+        .then((apps) => {
+          if (apps && apps.length > 0) {
+            setIsInstalled(true);
+          }
+        })
+        .catch(() => undefined);
+    }
 
     // iOS device detection
     const ua = window.navigator.userAgent.toLowerCase();
@@ -56,11 +107,14 @@ export function usePWAInstall() {
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
+      setIsInstalled(false);
+      setJustInstalled(false);
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
+      setJustInstalled(true);
       setDeferredPrompt(null);
     };
 
@@ -68,6 +122,7 @@ export function usePWAInstall() {
     window.addEventListener('offline', handleOffline);
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
+    standaloneQuery.addEventListener?.('change', updateInstallDisplayState);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
 
     return () => {
@@ -75,6 +130,7 @@ export function usePWAInstall() {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
+      standaloneQuery.removeEventListener?.('change', updateInstallDisplayState);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
   }, []);
@@ -85,11 +141,16 @@ export function usePWAInstall() {
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === 'accepted') {
       setIsInstalled(true);
+      setJustInstalled(true);
       setDeferredPrompt(null);
       return true;
     }
     return false;
   }, [deferredPrompt]);
+
+  const dismissInstalledNotice = useCallback(() => {
+    setJustInstalled(false);
+  }, []);
 
   const toggleFullscreen = useCallback(async () => {
     if (typeof document === 'undefined') return;
@@ -107,11 +168,15 @@ export function usePWAInstall() {
   return {
     isInstallable: Boolean(deferredPrompt),
     isInstalled,
+    justInstalled,
+    isStandalone,
+    isInIframe,
     isIOS,
     isOnline,
     isFullscreen,
     canFullscreen,
     install,
+    dismissInstalledNotice,
     toggleFullscreen,
   };
 }

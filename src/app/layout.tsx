@@ -13,30 +13,31 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'Artificial Intelligence Quiz by Tricky Toddlers',
   description:
-    'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the school innovation exhibition.',
+    'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the School Educarnival.',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'AI Quiz',
+    title: 'AI Quiz by Ashwath Amudhan',
   },
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
       { url: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
     ],
+    shortcut: '/pwa-192x192.png',
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
     title: 'Artificial Intelligence Quiz by Tricky Toddlers',
     description:
-      'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the school innovation exhibition.',
+      'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the School Educarnival.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Artificial Intelligence Quiz by Tricky Toddlers',
     description:
-      'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the school innovation exhibition.',
+      'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the School Educarnival.',
   },
 };
 
@@ -48,6 +49,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

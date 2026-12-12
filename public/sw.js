@@ -1,9 +1,13 @@
-const CACHE_NAME = 'ai-quiz-offline-v2';
+const CACHE_NAME = 'ai-quiz-offline-v7';
+
+const IS_DEV_HOST =
+  self.location.hostname === 'localhost' ||
+  self.location.hostname === '127.0.0.1' ||
+  self.location.hostname.startsWith('ais-dev-');
 
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.webmanifest',
-  '/icon.svg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
@@ -46,8 +50,50 @@ const PRECACHE_ASSETS = [
   '/images/logos/windows.svg',
 ];
 
+function isHtmlResponse(response) {
+  const ct = (response.headers.get('content-type') || '').toLowerCase();
+  return ct.includes('text/html');
+}
+
+async function clearAllQuizCaches() {
+  const keys = await caches.keys();
+  await Promise.all(keys.map((key) => caches.delete(key)));
+}
+
 async function precacheAppShellAndBundles() {
+  if (IS_DEV_HOST) return;
+
   const cache = await caches.open(CACHE_NAME);
+
+  // Inspect root HTML first to verify production build (never cache Next.js dev server bundles)
+  try {
+    const res = await fetch('/', { cache: 'reload' });
+    if (!res || !res.ok || !isHtmlResponse(res)) return;
+
+    const html = await res.clone().text();
+    if (
+      html.includes('hmr-client') ||
+      html.includes('next-devtools') ||
+      html.includes('webpack-hmr')
+    ) {
+      return;
+    }
+
+    await cache.put('/', res);
+
+    const matches = html.match(/\/_next\/static\/[^"'\s<>)]+/g) || [];
+    const uniqueUrls = Array.from(new Set(matches));
+    await Promise.allSettled(
+      uniqueUrls.map(async (assetUrl) => {
+        const assetRes = await fetch(assetUrl, { cache: 'reload' });
+        if (assetRes && assetRes.ok && !isHtmlResponse(assetRes)) {
+          await cache.put(assetUrl, assetRes);
+        }
+      })
+    );
+  } catch {
+    // Ignore errors during offline install
+  }
 
   // Cache known static assets & images
   await Promise.allSettled(
@@ -55,24 +101,6 @@ async function precacheAppShellAndBundles() {
       cache.add(new Request(url, { cache: 'reload' })).catch(() => undefined)
     )
   );
-
-  // Inspect root HTML to also precache Next.js JS/CSS chunks immediately
-  try {
-    const res = await fetch('/', { cache: 'reload' });
-    if (res && res.ok) {
-      await cache.put('/', res.clone());
-      const html = await res.text();
-      const matches = html.match(/\/_next\/static\/[^"'\s<>)]+/g) || [];
-      const uniqueUrls = Array.from(new Set(matches));
-      await Promise.allSettled(
-        uniqueUrls.map((assetUrl) =>
-          cache.add(new Request(assetUrl, { cache: 'reload' })).catch(() => undefined)
-        )
-      );
-    }
-  } catch {
-    // Ignore errors during offline install
-  }
 }
 
 self.addEventListener('install', (event) => {
@@ -83,20 +111,27 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((oldKey) => caches.delete(oldKey))
-        )
-      )
-      .then(() => self.clients.claim())
+    (async () => {
+      if (IS_DEV_HOST) {
+        await clearAllQuizCaches();
+        await self.clients.claim();
+        return;
+      }
+
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((oldKey) => caches.delete(oldKey))
+      );
+      await self.clients.claim();
+    })()
   );
 });
 
 self.addEventListener('fetch', (event) => {
+  if (IS_DEV_HOST) return;
+
   const { request } = event;
   if (request.method !== 'GET') return;
 
@@ -105,12 +140,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (
+    url.pathname.startsWith('/_next/webpack-hmr') ||
+    url.pathname.startsWith('/__nextjs') ||
+    url.pathname.startsWith('/api/')
+  ) {
+    return;
+  }
+
   // Navigation requests: Network-first with cached '/' fallback for offline boot
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((networkRes) => {
-          if (networkRes && networkRes.ok) {
+          if (networkRes && networkRes.ok && isHtmlResponse(networkRes)) {
             const copy = networkRes.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
@@ -126,18 +169,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static Next.js assets, images, icons, and manifest: Cache-first + silent background update
+  // Static Next.js assets, images, icons, and manifest: never cache or serve HTML as JS/CSS
+  const expectsNonHtml =
+    request.destination === 'script' ||
+    request.destination === 'style' ||
+    request.destination === 'image' ||
+    request.destination === 'font' ||
+    url.pathname.startsWith('/_next/static/');
+
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
+      if (cachedResponse && expectsNonHtml && isHtmlResponse(cachedResponse)) {
+        cachedResponse = undefined;
+      }
+
       const fetchPromise = fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok) {
+          if (
+            networkResponse &&
+            networkResponse.ok &&
+            (!expectsNonHtml || !isHtmlResponse(networkResponse))
+          ) {
             const copy = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return networkResponse;
         })
-        .catch(() => cachedResponse);
+        .catch(() => cachedResponse || Response.error());
 
       return cachedResponse || fetchPromise;
     })

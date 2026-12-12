@@ -30,10 +30,17 @@ import { CaptchaGridChallenge, GridSavedState } from './CaptchaGridChallenge';
 import { CaptchaPairsChallenge, PairsSavedState } from './CaptchaPairsChallenge';
 import { CaptchaSequenceChallenge, SequenceSavedState } from './CaptchaSequenceChallenge';
 import { CorrectAnswerConfetti } from './CorrectAnswerConfetti';
-import { FullscreenButton, OfflineIndicator, PWAInstallButton } from './PWAControls';
+import {
+  FullscreenButton,
+  InstalledNoticeBanner,
+  InstallPermissionPromptBar,
+  OfflineIndicator,
+  PWAInstallButton,
+} from './PWAControls';
+import { ProjectRatingEndScreen } from './ProjectRatingEndScreen';
 import { QuizResultsScreen } from './QuizResultsScreen';
 
-type QuizPhase = 'welcome' | 'quiz' | 'results';
+type QuizPhase = 'welcome' | 'intro-rating' | 'quiz' | 'results';
 
 const WELCOME_ACHIEVEMENT_TIERS = [
   {
@@ -107,11 +114,15 @@ export function QuizApp() {
   const {
     isInstallable,
     isInstalled,
+    justInstalled,
+    isStandalone,
+    isInIframe,
     isIOS,
     isOnline,
     isFullscreen,
     canFullscreen,
     install,
+    dismissInstalledNotice,
     toggleFullscreen,
   } = usePWAInstall();
 
@@ -172,6 +183,11 @@ export function QuizApp() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [phase, goToNext, goToPrevious]);
+
+  const handleOpenIntroRating = () => {
+    playTapSound();
+    setPhase('intro-rating');
+  };
 
   const handleStartQuiz = () => {
     playTapSound();
@@ -244,6 +260,15 @@ export function QuizApp() {
   if (phase === 'welcome') {
     return (
       <main className="min-h-dvh w-full flex flex-col p-2.5 sm:p-4 md:p-6 overflow-y-auto">
+        <InstalledNoticeBanner
+          visible={justInstalled}
+          onDismiss={dismissInstalledNotice}
+        />
+        <InstallPermissionPromptBar
+          isInstallable={isInstallable}
+          isInstalled={isInstalled}
+          onInstall={install}
+        />
         <motion.section
           initial={{ opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -262,7 +287,7 @@ export function QuizApp() {
           </div>
 
           {/* Left / Top Hero Panel */}
-          <div className="relative overflow-hidden min-[820px]:landscape:col-span-6 lg:col-span-6 bg-gradient-to-br from-[#0f2942] via-[#14395c] to-[#0d9488] text-white px-5 pt-14 pb-8 sm:px-9 sm:py-10 lg:px-12 lg:py-12 flex flex-col justify-center items-center min-[820px]:landscape:items-start lg:items-start text-center min-[820px]:landscape:text-left lg:text-left">
+          <div className="relative overflow-hidden min-[820px]:landscape:col-span-6 lg:col-span-6 bg-gradient-to-br from-[#0f2942] via-[#14395c] to-[#0d9488] text-white px-5 pt-14 pb-7 sm:px-8 sm:py-8 lg:px-10 lg:py-10 flex flex-col justify-center items-center text-center">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 opacity-20"
@@ -271,48 +296,64 @@ export function QuizApp() {
                 backgroundSize: '22px 22px',
               }}
             />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -left-20 w-72 h-72 rounded-full bg-teal-400/20 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 -right-20 w-72 h-72 rounded-full bg-amber-300/15 blur-3xl"
+            />
 
-            <div className="relative z-10 max-w-xl w-full flex flex-col items-center min-[820px]:landscape:items-start lg:items-start">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/15 border border-white/20 text-teal-100 text-xs sm:text-sm font-semibold tracking-wide mb-3 sm:mb-4">
+            <div className="relative z-10 w-full max-w-xl mx-auto flex flex-col items-center text-center">
+              <div className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-xl bg-white/15 border border-white/25 text-teal-100 text-xs sm:text-sm font-semibold tracking-wide mb-4 shadow-xs">
                 <Sparkles className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
-                <span>School Innovation Exhibition</span>
+                <span>School Educarnival</span>
               </div>
 
-              <p className="text-base sm:text-xl font-medium text-teal-100/95">
+              <p className="text-base sm:text-lg lg:text-xl font-medium text-teal-100/95 tracking-wide">
                 Welcome to the
               </p>
 
               <h1
                 id="quiz-welcome-title"
-                className="mt-1.5 font-display text-3xl sm:text-4xl lg:text-5xl xl:text-[3.4rem] font-extrabold tracking-tight text-white leading-[1.1]"
+                className="mt-1.5 font-display text-3xl sm:text-4xl lg:text-[2.75rem] xl:text-5xl font-extrabold tracking-tight text-white leading-[1.12]"
               >
                 Artificial Intelligence Quiz
               </h1>
 
-              <p className="mt-2.5 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-teal-300">
+              <p className="mt-2.5 sm:mt-3 text-xl sm:text-2xl lg:text-[1.75rem] font-bold text-teal-300">
                 by Tricky Toddlers
               </p>
 
-              <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-100/90 leading-relaxed max-w-md">
-                Test your AI knowledge with interactive puzzles and unlock your achievement badge! Let&apos;s learn AI together!
+              <div className="mt-4 sm:mt-5 w-16 h-1 rounded-full bg-teal-300/40" aria-hidden="true" />
+
+              <p className="mt-4 sm:mt-5 text-sm sm:text-base lg:text-lg text-slate-100/95 leading-relaxed max-w-lg">
+                Test your AI knowledge with interactive puzzles, unlock your achievement badge, and win exciting goodies!
               </p>
 
-              <div className="mt-6 sm:mt-8 w-full sm:w-auto flex flex-col sm:flex-row items-center gap-3">
+              <p className="mt-2 text-base sm:text-lg lg:text-xl font-semibold text-teal-200">
+                Let&apos;s learn AI together!
+              </p>
+
+              <div className="mt-6 sm:mt-7 w-full sm:w-auto flex flex-col sm:flex-row items-center justify-center gap-3">
                 <motion.button
                   whileTap={{ scale: 0.95 }}
                   whileHover={{ scale: 1.02 }}
                   transition={{ type: 'spring', stiffness: 450, damping: 24 }}
                   type="button"
-                  onClick={handleStartQuiz}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-[54px] sm:min-h-[60px] px-8 sm:px-10 py-3.5 text-lg sm:text-xl font-bold text-[#0f2942] bg-amber-300 hover:bg-amber-200 rounded-2xl shadow-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  onClick={handleOpenIntroRating}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-[54px] sm:min-h-[60px] px-9 sm:px-11 py-3.5 text-lg sm:text-xl font-bold text-[#0f2942] bg-amber-300 hover:bg-amber-200 rounded-2xl shadow-md transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 >
-                  <span>Start Quiz</span>
-                  <ArrowRight className="w-6 h-6" />
+                  <span>Let&apos;s Begin</span>
+                  <ArrowRight className="w-6 h-6 shrink-0" />
                 </motion.button>
 
                 <PWAInstallButton
                   isInstallable={isInstallable}
                   isInstalled={isInstalled}
+                  isStandalone={isStandalone}
+                  isInIframe={isInIframe}
                   isIOS={isIOS}
                   onInstall={install}
                 />
@@ -375,6 +416,16 @@ export function QuizApp() {
     );
   }
 
+  // 1b. Pre-Quiz Project Rating Reminder Screen
+  if (phase === 'intro-rating') {
+    return (
+      <ProjectRatingEndScreen
+        mode="intro"
+        onStartQuiz={handleStartQuiz}
+      />
+    );
+  }
+
   // 4. Achievement Results Screen
   if (phase === 'results') {
     const finalScore =
@@ -402,6 +453,10 @@ export function QuizApp() {
 
   return (
     <main className="min-h-dvh w-full flex flex-col p-2.5 sm:p-4 md:p-6 overflow-y-auto">
+      <InstalledNoticeBanner
+        visible={justInstalled}
+        onDismiss={dismissInstalledNotice}
+      />
       <CorrectAnswerConfetti burstKey={confettiBurstKey} />
       <motion.div
         key={currentQuestion.id}
@@ -436,6 +491,8 @@ export function QuizApp() {
             <PWAInstallButton
               isInstallable={isInstallable}
               isInstalled={isInstalled}
+              isStandalone={isStandalone}
+              isInIframe={isInIframe}
               isIOS={isIOS}
               onInstall={install}
               compact
