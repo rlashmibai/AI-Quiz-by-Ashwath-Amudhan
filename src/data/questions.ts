@@ -28,14 +28,15 @@ export interface CaptchaGridTile {
 export interface CaptchaPairItem {
   id: string;
   label: string;
-  logoSrc: string;
+  logoSrc?: string;
   matchId: string;
 }
 
 export interface CaptchaSequenceStep {
   id: string;
   label: string;
-  imageSrc: string;
+  subtitle?: string;
+  imageSrc?: string;
   orderIndex: number;
 }
 
@@ -53,9 +54,12 @@ export interface QuizQuestion {
   gridTheme?: 'purple-blue' | 'dark-neon' | 'blue-captcha';
   gridTiles?: CaptchaGridTile[];
   // Pairs CAPTCHA fields
+  pairsLeftTitle?: string;
+  pairsRightTitle?: string;
   leftPairs?: CaptchaPairItem[];
-  rightPairs?: Array<{ id: string; label: string; logoSrc: string }>;
+  rightPairs?: Array<{ id: string; label: string; logoSrc?: string }>;
   // Sequence CAPTCHA fields
+  sequenceTitle?: string;
   sequenceSteps?: CaptchaSequenceStep[];
 }
 
@@ -323,6 +327,194 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
         imageSrc: '/images/captcha/tv-remote.jpg',
         isCorrect: false,
       },
+    ],
+  },
+  // 11. CAPTCHA: Match AI Model Versions to Creator Companies (Batch 1 #2)
+  {
+    id: 17,
+    type: 'captcha-pairs',
+    question: 'Match each AI model version with the company that built it',
+    instruction: 'Tap an AI model on the left, then tap its creator company on the right.',
+    pairsLeftTitle: 'AI Models',
+    pairsRightTitle: 'Companies',
+    options: [],
+    correctIndex: 0,
+    hint: 'Google builds Gemini, and Meta (Facebook parent company) builds Llama.',
+    explanation:
+      'GPT-4o is built by OpenAI, Gemini 2.5 Pro by Google, Claude 3.5 Sonnet by Anthropic, and Llama 3 by Meta.',
+    leftPairs: [
+      { id: 'model-gpt4o', label: 'GPT-4o', logoSrc: '/images/logos/chatgpt.svg', matchId: 'co-openai' },
+      { id: 'model-gemini25', label: 'Gemini 2.5 Pro', logoSrc: '/images/logos/gemini.svg', matchId: 'co-google' },
+      { id: 'model-claude35', label: 'Claude 3.5 Sonnet', logoSrc: '/images/logos/claude.svg', matchId: 'co-anthropic' },
+      { id: 'model-llama3', label: 'Llama 3', logoSrc: '/images/logos/llama.svg', matchId: 'co-meta' },
+    ],
+    rightPairs: [
+      { id: 'co-meta', label: 'Meta', logoSrc: '/images/logos/meta.svg' },
+      { id: 'co-anthropic', label: 'Anthropic', logoSrc: '/images/logos/anthropic.svg' },
+      { id: 'co-openai', label: 'OpenAI', logoSrc: '/images/logos/openai.svg' },
+      { id: 'co-google', label: 'Google', logoSrc: '/images/logos/google.svg' },
+    ],
+  },
+  // 12. CAPTCHA: AI Privacy Check (Batch 2 #1)
+  {
+    id: 18,
+    type: 'captcha-grid',
+    gridTheme: 'dark-neon',
+    question: 'Which details should you NEVER share in a public AI chat?',
+    instruction: 'Select all private details you must keep secret.',
+    options: [],
+    correctIndex: 0,
+    hint: 'Pick personal details that could identify you or unlock your accounts, and skip safe everyday topics.',
+    explanation:
+      'Never enter passwords, bank PINs, home addresses, school IDs, or personal phone numbers into public AI tools.',
+    gridTiles: [
+      { id: 'priv-address', label: 'Home address', isCorrect: true },
+      { id: 'priv-pin', label: 'Bank PIN', isCorrect: true },
+      { id: 'priv-password', label: 'Account password', isCorrect: true },
+      { id: 'priv-id', label: 'School ID number', isCorrect: true },
+      { id: 'priv-phone', label: 'Phone number', isCorrect: true },
+      { id: 'safe-color', label: 'Favorite color', isCorrect: false },
+      { id: 'safe-math', label: 'A math puzzle', isCorrect: false },
+      { id: 'safe-space', label: 'Solar system facts', isCorrect: false },
+      { id: 'safe-recipe', label: 'Pancake recipe', isCorrect: false },
+    ],
+  },
+  // 13. CAPTCHA: Match AI Model to Its Superpower (Batch 1 #6)
+  {
+    id: 19,
+    type: 'captcha-pairs',
+    question: 'Match each specialized AI model to its superpower',
+    instruction: 'Tap an AI model on the left, then tap what it does best on the right.',
+    pairsLeftTitle: 'AI Models',
+    pairsRightTitle: 'Superpowers',
+    options: [],
+    correctIndex: 0,
+    hint: '"Whisper" listens to spoken voices, while Sora creates video and Midjourney creates images.',
+    explanation:
+      'Whisper transcribes speech to text, Sora turns text into video, Midjourney creates images, and DeepSeek-R1 focuses on reasoning and coding.',
+    leftPairs: [
+      { id: 'sp-whisper', label: 'Whisper', matchId: 'pow-speech' },
+      { id: 'sp-sora', label: 'Sora', matchId: 'pow-video' },
+      { id: 'sp-midjourney', label: 'Midjourney', logoSrc: '/images/logos/midjourney.svg', matchId: 'pow-image' },
+      { id: 'sp-deepseek', label: 'DeepSeek-R1', logoSrc: '/images/logos/deepseek.svg', matchId: 'pow-code' },
+    ],
+    rightPairs: [
+      { id: 'pow-code', label: 'Reasoning & Coding' },
+      { id: 'pow-speech', label: 'Speech to Text' },
+      { id: 'pow-image', label: 'Text to Image' },
+      { id: 'pow-video', label: 'Text to Video' },
+    ],
+  },
+  // 14. CAPTCHA: How an AI Chatbot Answers You (Batch 2 #3)
+  {
+    id: 20,
+    type: 'captcha-sequence',
+    sequenceTitle: 'Chatbot Flow CAPTCHA',
+    question: 'How does an AI chatbot answer your prompt?',
+    instruction: 'Arrange the 4 steps from start to finish.',
+    options: [],
+    correctIndex: 0,
+    hint: 'First you ask a question, then the AI breaks your words into pieces, predicts a reply, and finally you check it!',
+    explanation:
+      'You type a prompt, the AI splits text into small tokens, predicts the best reply, and then you review and fact-check the answer.',
+    sequenceSteps: [
+      { id: 'chat-prompt', label: 'Type a prompt', subtitle: 'You ask a question', orderIndex: 0 },
+      { id: 'chat-tokens', label: 'Split into tokens', subtitle: 'AI reads word chunks', orderIndex: 1 },
+      { id: 'chat-predict', label: 'Predict best reply', subtitle: 'AI writes response', orderIndex: 2 },
+      { id: 'chat-verify', label: 'Fact-check answer', subtitle: 'You review results', orderIndex: 3 },
+    ],
+  },
+  // 15. CAPTCHA: AI Reality vs. Sci-Fi Myths (Batch 2 #4)
+  {
+    id: 21,
+    type: 'captcha-grid',
+    gridTheme: 'dark-neon',
+    question: 'Which of these can real AI actually do today?',
+    instruction: 'Select all real AI abilities and skip sci-fi myths.',
+    options: [],
+    correctIndex: 0,
+    hint: 'Skip movie superpowers like reading minds or teleporting, and pick what AI software truly computes today.',
+    explanation:
+      'Today AI can translate languages, write code, help inspect medical scans, summarize books, and generate art, but it cannot read minds or feel human emotions.',
+    gridTiles: [
+      { id: 'real-translate', label: 'Translate languages', isCorrect: true },
+      { id: 'real-code', label: 'Write computer code', isCorrect: true },
+      { id: 'real-scan', label: 'Inspect X-ray scans', isCorrect: true },
+      { id: 'real-book', label: 'Summarize long books', isCorrect: true },
+      { id: 'real-art', label: 'Create custom art', isCorrect: true },
+      { id: 'myth-mind', label: 'Read unspoken thoughts', isCorrect: false },
+      { id: 'myth-teleport', label: 'Teleport objects', isCorrect: false },
+      { id: 'myth-time', label: 'Time travel', isCorrect: false },
+      { id: 'myth-feel', label: 'Feel real emotions', isCorrect: false },
+    ],
+  },
+  // 16. CAPTCHA: Gemini Size Tiers Smallest to Largest (Batch 1 #7)
+  {
+    id: 22,
+    type: 'captcha-sequence',
+    sequenceTitle: 'Model Scale CAPTCHA',
+    question: "Order Google's Gemini sizes from smallest to largest",
+    instruction: 'Arrange the tiers from lightest (for phones) to largest.',
+    options: [],
+    correctIndex: 0,
+    hint: 'Nano fits right on a phone, Flash is quick, Pro is balanced, and Ultra handles the biggest tasks.',
+    explanation:
+      'Gemini scales across four tiers from smallest to largest: Nano (on-device), Flash (fast and lightweight), Pro (balanced all-rounder), and Ultra (heavy tasks).',
+    sequenceSteps: [
+      { id: 'gem-nano', label: 'Gemini Nano', subtitle: 'On-device & tiny', orderIndex: 0 },
+      { id: 'gem-flash', label: 'Gemini Flash', subtitle: 'Fast & lightweight', orderIndex: 1 },
+      { id: 'gem-pro', label: 'Gemini Pro', subtitle: 'Balanced all-rounder', orderIndex: 2 },
+      { id: 'gem-ultra', label: 'Gemini Ultra', subtitle: 'Largest & heaviest', orderIndex: 3 },
+    ],
+  },
+  // 17. CAPTCHA: Branches of AI (Batch 2 #6)
+  {
+    id: 23,
+    type: 'captcha-pairs',
+    question: 'Match each branch of AI to what it understands',
+    instruction: 'Tap an AI branch on the left, then tap what it works with on the right.',
+    pairsLeftTitle: 'AI Branch',
+    pairsRightTitle: 'Understands',
+    options: [],
+    correctIndex: 0,
+    hint: 'Vision is all about seeing pictures and video, while Speech listens to spoken voices.',
+    explanation:
+      'Computer Vision understands photos and video, NLP handles written text, Speech Recognition understands spoken voice, and Robotics controls physical movement.',
+    leftPairs: [
+      { id: 'br-vision', label: 'Computer Vision', matchId: 'und-photos' },
+      { id: 'br-nlp', label: 'Language AI (NLP)', matchId: 'und-text' },
+      { id: 'br-speech', label: 'Speech Recognition', matchId: 'und-voice' },
+      { id: 'br-robotics', label: 'Robotics', matchId: 'und-motion' },
+    ],
+    rightPairs: [
+      { id: 'und-motion', label: 'Movement & Sensors' },
+      { id: 'und-voice', label: 'Spoken Voice & Audio' },
+      { id: 'und-photos', label: 'Photos & Video' },
+      { id: 'und-text', label: 'Written Text & Meaning' },
+    ],
+  },
+  // 18. CAPTCHA: Responsible AI Habits (Batch 2 #8)
+  {
+    id: 24,
+    type: 'captcha-grid',
+    gridTheme: 'dark-neon',
+    question: 'Which habits show responsible and honest AI use?',
+    instruction: 'Select all safe, smart, and honest AI practices.',
+    options: [],
+    correctIndex: 0,
+    hint: 'Good AI habits mean fact-checking, protecting privacy, being honest, and learning step by step.',
+    explanation:
+      'Responsible AI use means double-checking facts, protecting private info, checking for bias, giving honest credit, and using AI to learn rather than copy blindly.',
+    gridTiles: [
+      { id: 'resp-fact', label: 'Fact-check AI answers', isCorrect: true },
+      { id: 'resp-privacy', label: 'Keep private data safe', isCorrect: true },
+      { id: 'resp-learn', label: 'Learn step by step', isCorrect: true },
+      { id: 'resp-bias', label: 'Check for unfair bias', isCorrect: true },
+      { id: 'resp-credit', label: 'Give honest credit', isCorrect: true },
+      { id: 'bad-copy', label: 'Copy blindly without reading', isCorrect: false },
+      { id: 'bad-photo', label: "Share friend's private photo", isCorrect: false },
+      { id: 'bad-trust', label: 'Believe every claim 100%', isCorrect: false },
+      { id: 'bad-pass', label: 'Type passwords into chats', isCorrect: false },
     ],
   },
 ];

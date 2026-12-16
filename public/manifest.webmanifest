@@ -3,7 +3,7 @@
   "name": "AI Quiz by Ashwath Amudhan",
   "short_name": "AI Quiz",
   "description": "Interactive Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the School Educarnival.",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

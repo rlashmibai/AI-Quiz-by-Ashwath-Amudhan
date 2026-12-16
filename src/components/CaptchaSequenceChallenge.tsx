@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Cpu, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Cpu, Layers, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import { CaptchaSequenceStep } from '@/data/questions';
 import {
@@ -22,6 +22,7 @@ interface CaptchaSequenceChallengeProps {
   shuffleSeed: number;
   question: string;
   instruction: string;
+  sequenceTitle?: string;
   steps: CaptchaSequenceStep[];
   hint?: string;
   explanation?: string;
@@ -54,6 +55,7 @@ export function CaptchaSequenceChallenge({
   shuffleSeed,
   question,
   instruction,
+  sequenceTitle = 'AI Pipeline Assembly CAPTCHA',
   steps,
   hint,
   explanation,
@@ -130,7 +132,7 @@ export function CaptchaSequenceChallenge({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-200">
             <Cpu className="w-4 h-4" />
-            <span>AI Pipeline Assembly CAPTCHA</span>
+            <span>{sequenceTitle}</span>
           </div>
 
           <h2 className="font-display text-xl sm:text-[1.65rem] lg:text-[1.9rem] font-bold leading-snug">
@@ -282,8 +284,8 @@ export function CaptchaSequenceChallenge({
               <div className="space-y-1 min-w-0">
                 <p className="text-sm sm:text-base font-bold leading-snug">
                   {passed
-                    ? 'Correct Answer! AI pipeline assembled!'
-                    : 'Order: 1. Collect → 2. Prepare → 3. Train → 4. Evaluate'}
+                    ? 'Correct Answer! Sequence assembled!'
+                    : `Order: ${orderedCorrect.map((s, i) => `${i + 1}. ${s.label}`).join(' → ')}`}
                 </p>
                 {explanation && (
                   <p className="text-xs sm:text-base leading-snug opacity-95">
@@ -348,13 +350,24 @@ export function CaptchaSequenceChallenge({
                   </motion.span>
                 )}
 
-                <div className="w-full h-24 sm:h-28 md:h-32 rounded-lg overflow-hidden bg-white border border-white shadow-xs">
-                  <img
-                    src={step.imageSrc}
-                    alt={step.label}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                {step.imageSrc ? (
+                  <div className="w-full h-24 sm:h-28 md:h-32 rounded-lg overflow-hidden bg-white border border-white shadow-xs">
+                    <img
+                      src={step.imageSrc}
+                      alt={step.label}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-full h-20 sm:h-24 md:h-28 rounded-lg bg-white/80 border border-white shadow-xs flex flex-col items-center justify-center gap-1.5 px-2">
+                    <Layers className="w-7 h-7 sm:w-8 sm:h-8 text-indigo-600 shrink-0" aria-hidden="true" />
+                    {step.subtitle && (
+                      <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">
+                        {step.subtitle}
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 <span className="text-xs sm:text-sm md:text-base font-bold text-[#0f2942] leading-tight">
                   {step.label}

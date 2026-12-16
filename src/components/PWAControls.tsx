@@ -24,6 +24,8 @@ interface PWAInstallButtonProps {
   isInIframe?: boolean;
   isIOS: boolean;
   onInstall: () => Promise<boolean>;
+  onOpenApp?: () => void;
+  onToggleFullscreen?: () => void;
   compact?: boolean;
 }
 
@@ -34,13 +36,42 @@ export function PWAInstallButton({
   isInIframe = false,
   isIOS,
   onInstall,
+  onOpenApp,
+  onToggleFullscreen,
   compact = false,
 }: PWAInstallButtonProps) {
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
-  // Already running as installed app or already installed cleanly: hide install button
+  // Once installed in the current tab or launched in standalone app mode, switch button to Open App
   if (isInstalled || isStandalone) {
-    return null;
+    return (
+      <motion.button
+        whileTap={{ scale: 0.95 }}
+        type="button"
+        onClick={() => {
+          playTapSound();
+          if (onOpenApp) {
+            if (!isStandalone && onToggleFullscreen) {
+              onToggleFullscreen();
+            }
+            onOpenApp();
+          } else if (onToggleFullscreen) {
+            onToggleFullscreen();
+          }
+        }}
+        className={
+          compact
+            ? 'inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-[#0f2942] bg-[#0f2942] text-white hover:bg-[#163a5c] transition-colors cursor-pointer whitespace-nowrap shrink-0'
+            : 'w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[54px] sm:min-h-[60px] px-6 sm:px-8 py-3.5 text-base sm:text-lg font-bold rounded-2xl border border-teal-200/40 bg-white/15 hover:bg-white/25 text-white backdrop-blur-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white'
+        }
+      >
+        <ExternalLink
+          className={compact ? 'w-4 h-4 shrink-0' : 'w-5 h-5 text-teal-200 shrink-0'}
+          aria-hidden="true"
+        />
+        <span>Open App</span>
+      </motion.button>
+    );
   }
 
   // Native Chromium / Android / Desktop PWA install prompt ready
@@ -232,8 +263,8 @@ export function InstallPermissionPromptBar({
         </p>
         <p className="text-xs text-teal-100/90 leading-snug mt-0.5">
           {isInstallable
-            ? 'Allow permission to download and create a Desktop / Home Screen shortcut.'
-            : 'Click the Install icon in your browser address bar (right side of URL bar) to download and add the Desktop shortcut.'}
+            ? 'Create a Desktop / Home Screen shortcut.'
+            : 'Use the Install icon in your address bar to create a shortcut.'}
         </p>
       </div>
 

@@ -8,6 +8,27 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const LEGACY_INSTALLED_KEY = 'ai_quiz_pwa_installed';
+const INSTALLED_STATE_KEY = 'ai_quiz_app_installed_v2';
+
+function readStoredInstalledState(): boolean {
+  try {
+    return window.localStorage.getItem(INSTALLED_STATE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeStoredInstalledState(installed: boolean) {
+  try {
+    if (installed) {
+      window.localStorage.setItem(INSTALLED_STATE_KEY, '1');
+    } else {
+      window.localStorage.removeItem(INSTALLED_STATE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -29,11 +50,15 @@ export function usePWAInstall() {
       setIsInIframe(true);
     }
 
-    // Clear any stale localStorage flag so install state always reflects real browser state
+    // Remove legacy key from earlier versions and restore verified v2 install state
     try {
       window.localStorage.removeItem(LEGACY_INSTALLED_KEY);
     } catch {
       // Ignore storage errors
+    }
+
+    if (readStoredInstalledState()) {
+      setIsInstalled(true);
     }
 
     // Register /sw.js (in dev, sw.js clears caches and bypasses fetch interception cleanly)
@@ -61,13 +86,27 @@ export function usePWAInstall() {
       getInstalledRelatedApps?: () => Promise<Array<{ platform: string; url?: string; id?: string }>>;
     };
 
-    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+    const appDisplayQueries = [
+      window.matchMedia('(display-mode: standalone)'),
+      window.matchMedia('(display-mode: minimal-ui)'),
+      window.matchMedia('(display-mode: window-controls-overlay)'),
+      window.matchMedia('(display-mode: fullscreen)'),
+      window.matchMedia('(display-mode: tabbed)'),
+    ];
+
+    const launchedFromPWAShortcut =
+      window.location.search.includes('source=pwa') ||
+      document.referrer.startsWith('android-app://');
 
     const updateInstallDisplayState = () => {
-      const standalone = standaloneQuery.matches || navWithExtras.standalone === true;
+      const standalone =
+        appDisplayQueries.some((q) => q.matches) ||
+        navWithExtras.standalone === true ||
+        launchedFromPWAShortcut;
       setIsStandalone(standalone);
       if (standalone) {
         setIsInstalled(true);
+        writeStoredInstalledState(true);
       }
     };
 
@@ -80,6 +119,7 @@ export function usePWAInstall() {
         .then((apps) => {
           if (apps && apps.length > 0) {
             setIsInstalled(true);
+            writeStoredInstalledState(true);
           }
         })
         .catch(() => undefined);
@@ -105,14 +145,17 @@ export function usePWAInstall() {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
 
+    // Browser only fires beforeinstallprompt when the PWA is NOT currently installed
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
+      writeStoredInstalledState(false);
       setIsInstalled(false);
       setJustInstalled(false);
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
     const handleAppInstalled = () => {
+      writeStoredInstalledState(true);
       setIsInstalled(true);
       setJustInstalled(true);
       setDeferredPrompt(null);
@@ -122,7 +165,7 @@ export function usePWAInstall() {
     window.addEventListener('offline', handleOffline);
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
-    standaloneQuery.addEventListener?.('change', updateInstallDisplayState);
+    appDisplayQueries.forEach((q) => q.addEventListener?.('change', updateInstallDisplayState));
     document.addEventListener('fullscreenchange', handleFullscreenChange);
 
     return () => {
@@ -130,20 +173,25 @@ export function usePWAInstall() {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
-      standaloneQuery.removeEventListener?.('change', updateInstallDisplayState);
+      appDisplayQueries.forEach((q) => q.removeEventListener?.('change', updateInstallDisplayState));
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
     };
   }, []);
 
   const install = useCallback(async () => {
     if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setIsInstalled(true);
-      setJustInstalled(true);
-      setDeferredPrompt(null);
-      return true;
+    try {
+      await deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        writeStoredInstalledState(true);
+        setIsInstalled(true);
+        setJustInstalled(true);
+        setDeferredPrompt(null);
+        return true;
+      }
+    } catch {
+      // Ignore canceled or failed prompt
     }
     return false;
   }, [deferredPrompt]);

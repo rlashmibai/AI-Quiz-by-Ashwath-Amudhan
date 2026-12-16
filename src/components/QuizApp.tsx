@@ -42,6 +42,31 @@ import { QuizResultsScreen } from './QuizResultsScreen';
 
 type QuizPhase = 'welcome' | 'intro-rating' | 'quiz' | 'results';
 
+interface QuizHistoryState {
+  __aiQuizNav: true;
+  phase: QuizPhase;
+  questionIndex: number;
+}
+
+function buildQuizUrl(phase: QuizPhase, questionIndex: number): string {
+  const base = `${window.location.pathname}${window.location.search}`;
+  if (phase === 'intro-rating') return `${base}#rate`;
+  if (phase === 'quiz') return `${base}#q${questionIndex + 1}`;
+  if (phase === 'results') return `${base}#results`;
+  return base;
+}
+
+function parseQuizHash(hash: string, totalQuestions: number): { phase: QuizPhase; questionIndex: number } {
+  if (hash === '#rate') return { phase: 'intro-rating', questionIndex: 0 };
+  if (hash === '#results') return { phase: 'results', questionIndex: Math.max(0, totalQuestions - 1) };
+  const match = /^#q(\d+)$/.exec(hash);
+  if (match) {
+    const idx = Math.min(Math.max(0, Number.parseInt(match[1], 10) - 1), Math.max(0, totalQuestions - 1));
+    return { phase: 'quiz', questionIndex: idx };
+  }
+  return { phase: 'welcome', questionIndex: 0 };
+}
+
 const WELCOME_ACHIEVEMENT_TIERS = [
   {
     range: '0–20',
@@ -128,6 +153,67 @@ export function QuizApp() {
 
   const advancingRef = useRef(false);
   const scoredQuestionIdsRef = useRef<Set<number>>(new Set());
+  const currentIndexRef = useRef<number>(currentIndex);
+
+  useEffect(() => {
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
+
+  const pushQuizHistory = useCallback((nextPhase: QuizPhase, nextIndex: number) => {
+    if (typeof window === 'undefined') return;
+    const currentState = window.history.state as Partial<QuizHistoryState> | null;
+    if (
+      currentState?.__aiQuizNav &&
+      currentState.phase === nextPhase &&
+      currentState.questionIndex === nextIndex
+    ) {
+      return;
+    }
+    const nextState: QuizHistoryState = {
+      __aiQuizNav: true,
+      phase: nextPhase,
+      questionIndex: nextIndex,
+    };
+    window.history.pushState(nextState, '', buildQuizUrl(nextPhase, nextIndex));
+  }, []);
+
+  // Initialize browser history state & handle browser Back/Forward buttons
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const parsed = parseQuizHash(window.location.hash, totalQuestions);
+    const initialPhase: QuizPhase =
+      parsed.phase === 'intro-rating' ? 'intro-rating' : 'welcome';
+    const initialState: QuizHistoryState = {
+      __aiQuizNav: true,
+      phase: initialPhase,
+      questionIndex: 0,
+    };
+    window.history.replaceState(initialState, '', buildQuizUrl(initialPhase, 0));
+    if (initialPhase !== 'welcome') {
+      setPhase(initialPhase);
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as Partial<QuizHistoryState> | null;
+      if (state?.__aiQuizNav && state.phase) {
+        const clampedIndex = Math.min(
+          Math.max(0, state.questionIndex ?? 0),
+          Math.max(0, totalQuestions - 1)
+        );
+        setPhase(state.phase);
+        setCurrentIndex(clampedIndex);
+        return;
+      }
+
+      const fallback = parseQuizHash(window.location.hash, totalQuestions);
+      setPhase(fallback.phase);
+      setCurrentIndex(fallback.questionIndex);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [totalQuestions]);
 
   const handleToggleMute = () => {
     const next = !getQuizMuted();
@@ -143,24 +229,30 @@ export function QuizApp() {
     advancingRef.current = true;
     playTapSound();
 
-    setCurrentIndex((prev) => {
-      if (prev + 1 < totalQuestions) {
-        return prev + 1;
-      }
+    const prevIndex = currentIndexRef.current;
+    if (prevIndex + 1 < totalQuestions) {
+      const nextIndex = prevIndex + 1;
+      setCurrentIndex(nextIndex);
+      pushQuizHistory('quiz', nextIndex);
+    } else {
       setPhase('results');
-      return prev;
-    });
+      pushQuizHistory('results', prevIndex);
+    }
 
     setTimeout(() => {
       advancingRef.current = false;
     }, 50);
-  }, [totalQuestions]);
+  }, [pushQuizHistory, totalQuestions]);
 
   const goToPrevious = useCallback(() => {
     if (advancingRef.current) return;
+    const prevIndex = currentIndexRef.current;
+    if (prevIndex <= 0) return;
     playTapSound();
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : 0));
-  }, []);
+    const targetIndex = prevIndex - 1;
+    setCurrentIndex(targetIndex);
+    pushQuizHistory('quiz', targetIndex);
+  }, [pushQuizHistory]);
 
   // ArrowLeft / ArrowRight keyboard navigation during quiz
   useEffect(() => {
@@ -187,6 +279,7 @@ export function QuizApp() {
   const handleOpenIntroRating = () => {
     playTapSound();
     setPhase('intro-rating');
+    pushQuizHistory('intro-rating', 0);
   };
 
   const handleStartQuiz = () => {
@@ -199,6 +292,7 @@ export function QuizApp() {
     setCorrectCount(0);
     setConfettiBurstKey(0);
     setPhase('quiz');
+    pushQuizHistory('quiz', 0);
   };
 
   const handleRestartQuiz = () => {
@@ -210,6 +304,7 @@ export function QuizApp() {
     setCorrectCount(0);
     setConfettiBurstKey(0);
     setPhase('welcome');
+    pushQuizHistory('welcome', 0);
   };
 
   const recordScoreOnce = (questionId: number, isCorrect: boolean) => {
@@ -356,6 +451,8 @@ export function QuizApp() {
                   isInIframe={isInIframe}
                   isIOS={isIOS}
                   onInstall={install}
+                  onOpenApp={handleOpenIntroRating}
+                  onToggleFullscreen={toggleFullscreen}
                 />
               </div>
             </div>
@@ -495,6 +592,7 @@ export function QuizApp() {
               isInIframe={isInIframe}
               isIOS={isIOS}
               onInstall={install}
+              onToggleFullscreen={toggleFullscreen}
               compact
             />
 
@@ -574,6 +672,8 @@ export function QuizApp() {
                 currentQuestion.instruction ??
                 'Tap an item on the left, then tap its match on the right.'
               }
+              leftTitle={currentQuestion.pairsLeftTitle}
+              rightTitle={currentQuestion.pairsRightTitle}
               leftPairs={currentQuestion.leftPairs}
               rightPairs={currentQuestion.rightPairs}
               hint={currentQuestion.hint}
@@ -594,6 +694,7 @@ export function QuizApp() {
               instruction={
                 currentQuestion.instruction ?? 'Arrange the steps in order.'
               }
+              sequenceTitle={currentQuestion.sequenceTitle}
               steps={currentQuestion.sequenceSteps}
               hint={currentQuestion.hint}
               explanation={currentQuestion.explanation}

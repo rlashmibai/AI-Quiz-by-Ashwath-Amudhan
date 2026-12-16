@@ -23,8 +23,10 @@ interface CaptchaPairsChallengeProps {
   shuffleSeed: number;
   question: string;
   instruction: string;
+  leftTitle?: string;
+  rightTitle?: string;
   leftPairs: CaptchaPairItem[];
-  rightPairs: Array<{ id: string; label: string; logoSrc: string }>;
+  rightPairs: Array<{ id: string; label: string; logoSrc?: string }>;
   hint?: string;
   explanation?: string;
   isLastQuestion: boolean;
@@ -61,6 +63,8 @@ export function CaptchaPairsChallenge({
   shuffleSeed,
   question,
   instruction,
+  leftTitle = 'AI Tools',
+  rightTitle = 'Companies',
   leftPairs,
   rightPairs,
   hint,
@@ -207,6 +211,10 @@ export function CaptchaPairsChallenge({
   const getRightLabel = (rightId: string) =>
     randomizedRight.find((r) => r.id === rightId)?.label ?? '';
 
+  const correctPairsSummary = leftPairs
+    .map((item) => `${item.label} → ${rightPairs.find((r) => r.id === item.matchId)?.label ?? ''}`)
+    .join(' · ');
+
   return (
     <section className="flex-1 rounded-2xl sm:rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-600 via-blue-600 to-teal-500 text-white shadow-sm overflow-hidden flex flex-col min-[820px]:landscape:grid min-[820px]:landscape:grid-cols-12 lg:grid lg:grid-cols-12">
       {/* Left Column in Landscape Tablet & Laptop */}
@@ -319,7 +327,7 @@ export function CaptchaPairsChallenge({
                 <p className="text-sm sm:text-lg font-bold leading-snug">
                   {passed
                     ? 'Correct Answer! All pairs matched!'
-                    : 'ChatGPT → OpenAI · Gemini → Google · Claude → Anthropic · Llama → Meta'}
+                    : correctPairsSummary}
                 </p>
                 {explanation && (
                   <p className="text-xs sm:text-base leading-snug opacity-95">
@@ -388,7 +396,7 @@ export function CaptchaPairsChallenge({
           {/* Left Column */}
           <div className="flex flex-col gap-2 min-h-0 relative z-20">
             <div className="shrink-0 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 px-1">
-              AI Tools
+              {leftTitle}
             </div>
             {randomizedLeft.map((item, idx) => {
               const isSelected = activeLeftId === item.id;
@@ -426,18 +434,27 @@ export function CaptchaPairsChallenge({
                     !verified ? 'cursor-pointer' : 'cursor-default'
                   }`}
                 >
-                  <img
-                    src={item.logoSrc}
-                    alt={item.label}
-                    className="w-6 h-6 sm:w-8 sm:h-8 md:w-9 md:h-9 shrink-0 object-contain"
-                  />
+                  {item.logoSrc ? (
+                    <img
+                      src={item.logoSrc}
+                      alt={item.label}
+                      className="w-6 h-6 sm:w-8 sm:h-8 md:w-9 md:h-9 shrink-0 object-contain"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-xs sm:text-sm flex items-center justify-center shrink-0"
+                    >
+                      {item.label.charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs sm:text-sm md:text-base font-bold text-slate-900 truncate">
+                    <div className="text-xs sm:text-sm md:text-base font-bold text-slate-900 leading-snug break-words">
                       {item.label}
                     </div>
                     {connectedRightId && !verified && (
                       <div
-                        className="text-[11px] sm:text-xs font-semibold truncate leading-tight"
+                        className="text-[11px] sm:text-xs font-semibold leading-tight break-words"
                         style={{ color: pairColor }}
                       >
                         → {getRightLabel(connectedRightId)}
@@ -452,7 +469,7 @@ export function CaptchaPairsChallenge({
           {/* Right Column */}
           <div className="flex flex-col gap-2 min-h-0 relative z-20">
             <div className="shrink-0 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 px-1 text-right">
-              Companies
+              {rightTitle}
             </div>
             {randomizedRight.map((company) => {
               const pairedLeftId = Object.keys(connections).find(
@@ -493,13 +510,22 @@ export function CaptchaPairsChallenge({
                     !verified ? 'cursor-pointer' : 'cursor-default'
                   }`}
                 >
-                  <img
-                    src={company.logoSrc}
-                    alt={company.label}
-                    className="w-6 h-6 sm:w-8 sm:h-8 md:w-9 md:h-9 shrink-0 object-contain"
-                  />
+                  {company.logoSrc ? (
+                    <img
+                      src={company.logoSrc}
+                      alt={company.label}
+                      className="w-6 h-6 sm:w-8 sm:h-8 md:w-9 md:h-9 shrink-0 object-contain"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-teal-100 text-teal-700 font-extrabold text-xs sm:text-sm flex items-center justify-center shrink-0"
+                    >
+                      {company.label.charAt(0).toUpperCase()}
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs sm:text-sm md:text-base font-bold text-slate-900 truncate">
+                    <div className="text-xs sm:text-sm md:text-base font-bold text-slate-900 leading-snug break-words">
                       {company.label}
                     </div>
                   </div>
