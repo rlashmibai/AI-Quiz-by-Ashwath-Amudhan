@@ -98,12 +98,16 @@ function ConfettiBurst() {
 
 interface QuizResultsScreenProps {
   finalScore: number;
+  earnedPoints?: number;
+  maxPoints?: number;
   onShareScore: () => void;
   onRestartQuiz: () => void;
 }
 
 export function QuizResultsScreen({
   finalScore,
+  earnedPoints,
+  maxPoints,
   onShareScore,
   onRestartQuiz,
 }: QuizResultsScreenProps) {
@@ -184,6 +188,13 @@ export function QuizResultsScreen({
               >
                 {finalScore} / 100
               </div>
+              {typeof earnedPoints === 'number' &&
+                typeof maxPoints === 'number' &&
+                maxPoints > 0 && (
+                  <p className="mt-1.5 text-sm sm:text-base font-semibold text-slate-600 tabular-nums">
+                    {earnedPoints} / {maxPoints} total points converted to {finalScore} / 100
+                  </p>
+                )}
             </div>
 
             <div className="w-full rounded-2xl bg-slate-50 border border-slate-200/80 p-4 sm:p-5 md:p-6">

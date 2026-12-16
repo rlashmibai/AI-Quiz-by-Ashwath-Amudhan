@@ -16,6 +16,7 @@ export interface PairsSavedState {
   connections: Record<string, string>;
   verified: boolean;
   passed: boolean;
+  pointsEarned: number;
 }
 
 interface CaptchaPairsChallengeProps {
@@ -31,7 +32,7 @@ interface CaptchaPairsChallengeProps {
   explanation?: string;
   isLastQuestion: boolean;
   savedState?: PairsSavedState;
-  onComplete: (isCorrect: boolean, state: PairsSavedState) => void;
+  onComplete: (pointsEarned: number, state: PairsSavedState) => void;
   onProceedNext: () => void;
 }
 
@@ -89,7 +90,10 @@ export function CaptchaPairsChallenge({
   );
   const [verified, setVerified] = useState<boolean>(savedState?.verified ?? false);
   const [passed, setPassed] = useState<boolean>(savedState?.passed ?? false);
-  const [showHint, setShowHint] = useState<boolean>(false);
+  const [pointsEarned, setPointsEarned] = useState<number>(
+    savedState?.pointsEarned ?? (savedState?.passed ? 10 : 0)
+  );
+  const [showHint, setShowHint] = useState<boolean>(true);
   const [lines, setLines] = useState<LineCoords[]>([]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -195,9 +199,29 @@ export function CaptchaPairsChallenge({
 
   const handleVerify = () => {
     if (verified || !allConnected) return;
-    const allMatch = randomizedLeft.every((item) => connections[item.id] === item.matchId);
+    const totalCount = randomizedLeft.length;
+    const matchedCount = randomizedLeft.filter(
+      (item) => connections[item.id] === item.matchId
+    ).length;
 
-    if (allMatch) {
+    let earned = 0;
+    if (totalCount > 0) {
+      if (matchedCount === totalCount) {
+        earned = 10;
+      } else {
+        const ratio = matchedCount / totalCount;
+        if (ratio >= 0.7) {
+          earned = 8;
+        } else if (ratio >= 0.45) {
+          earned = 5;
+        } else if (matchedCount >= 1) {
+          earned = 2;
+        }
+      }
+    }
+
+    const allMatch = earned === 10;
+    if (earned >= 5) {
       playCorrectSound();
     } else {
       playIncorrectSound();
@@ -205,15 +229,17 @@ export function CaptchaPairsChallenge({
 
     setVerified(true);
     setPassed(allMatch);
-    onComplete(allMatch, { connections, verified: true, passed: allMatch });
+    setPointsEarned(earned);
+    onComplete(earned, {
+      connections,
+      verified: true,
+      passed: allMatch,
+      pointsEarned: earned,
+    });
   };
 
   const getRightLabel = (rightId: string) =>
     randomizedRight.find((r) => r.id === rightId)?.label ?? '';
-
-  const correctPairsSummary = leftPairs
-    .map((item) => `${item.label} → ${rightPairs.find((r) => r.id === item.matchId)?.label ?? ''}`)
-    .join(' · ');
 
   return (
     <section className="flex-1 rounded-2xl sm:rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-600 via-blue-600 to-teal-500 text-white shadow-sm overflow-hidden flex flex-col min-[820px]:landscape:grid min-[820px]:landscape:grid-cols-12 lg:grid lg:grid-cols-12">
@@ -314,26 +340,57 @@ export function CaptchaPairsChallenge({
             className={`rounded-2xl border p-3 sm:p-4 space-y-2.5 sm:space-y-3 ${
               passed
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : pointsEarned > 0
+                ? 'bg-amber-50 border-amber-300 text-amber-950'
                 : 'bg-red-50 border-red-300 text-red-950'
             }`}
           >
             <div className="flex items-start gap-2.5">
               {passed ? (
                 <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-700 shrink-0 mt-0.5" />
+              ) : pointsEarned > 0 ? (
+                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-700 shrink-0 mt-0.5" />
               ) : (
                 <XCircle className="w-5 h-5 sm:w-6 sm:h-6 text-red-700 shrink-0 mt-0.5" />
               )}
-              <div className="space-y-1 min-w-0">
+              <div className="space-y-2 min-w-0 flex-1">
                 <p className="text-sm sm:text-lg font-bold leading-snug">
                   {passed
-                    ? 'Correct Answer! All pairs matched!'
-                    : correctPairsSummary}
+                    ? 'Correct Answer! All pairs matched! (+10 / 10 pts)'
+                    : pointsEarned > 0
+                    ? `Nice Try! Partial Credit (+${pointsEarned} / 10 pts)`
+                    : 'Not quite! (0 / 10 pts) Here are the correct matches:'}
                 </p>
                 {explanation && (
-                  <p className="text-xs sm:text-base leading-snug opacity-95">
+                  <p className="text-xs sm:text-sm leading-snug opacity-95">
                     {explanation}
                   </p>
                 )}
+
+                <div className="overflow-hidden rounded-xl border border-black/10 bg-white/85 text-[#0f2942]">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        <th className="py-1.5 px-2.5">{leftTitle}</th>
+                        <th className="py-1.5 px-2.5">{rightTitle}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200/80">
+                      {leftPairs.map((item) => {
+                        const matchLabel =
+                          rightPairs.find((r) => r.id === item.matchId)?.label ?? '';
+                        return (
+                          <tr key={item.id}>
+                            <td className="py-1.5 px-2.5 font-bold">{item.label}</td>
+                            <td className="py-1.5 px-2.5 text-slate-700 font-semibold">
+                              {matchLabel}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 

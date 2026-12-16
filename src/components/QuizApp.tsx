@@ -135,7 +135,7 @@ export function QuizApp() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [shuffleSeed, setShuffleSeed] = useState(101);
   const [answersById, setAnswersById] = useState<Record<number, SavedAnswerEntry>>({});
-  const [correctCount, setCorrectCount] = useState(0);
+  const [totalPoints, setTotalPoints] = useState(0);
   const [confettiBurstKey, setConfettiBurstKey] = useState(0);
   const [muted, setMuted] = useState(false);
 
@@ -292,7 +292,7 @@ export function QuizApp() {
     setShuffleSeed(Math.floor(Math.random() * 100000) + 1);
     setAnswersById({});
     setCurrentIndex(0);
-    setCorrectCount(0);
+    setTotalPoints(0);
     setConfettiBurstKey(0);
     setPhase('quiz');
     pushQuizHistory('quiz', 0);
@@ -304,7 +304,7 @@ export function QuizApp() {
     scoredQuestionIdsRef.current = new Set();
     setAnswersById({});
     setCurrentIndex(0);
-    setCorrectCount(0);
+    setTotalPoints(0);
     setConfettiBurstKey(0);
     setPhase('welcome');
     pushQuizHistory('welcome', 0);
@@ -320,11 +320,11 @@ export function QuizApp() {
     pushQuizHistory('results', currentIndexRef.current);
   };
 
-  const recordScoreOnce = (questionId: number, isCorrect: boolean) => {
+  const recordScoreOnce = (questionId: number, pointsEarned: number) => {
     if (scoredQuestionIdsRef.current.has(questionId)) return;
     scoredQuestionIdsRef.current.add(questionId);
-    if (isCorrect) {
-      setCorrectCount((prev) => prev + 1);
+    if (pointsEarned > 0) {
+      setTotalPoints((prev) => prev + pointsEarned);
     }
   };
 
@@ -332,6 +332,7 @@ export function QuizApp() {
     if (answersById[question.id] || advancingRef.current) return;
 
     const isCorrect = optionIndex === question.correctIndex;
+    const pointsEarned = isCorrect ? 10 : 0;
     if (isCorrect) {
       playCorrectSound();
       setConfettiBurstKey((prev) => prev + 1);
@@ -343,17 +344,17 @@ export function QuizApp() {
       ...prev,
       [question.id]: { kind: 'mcq', selectedOptionIndex: optionIndex },
     }));
-    recordScoreOnce(question.id, isCorrect);
+    recordScoreOnce(question.id, pointsEarned);
   };
 
   const handleCaptchaComplete = (
     questionId: number,
-    isCorrect: boolean,
+    pointsEarned: number,
     entry: SavedAnswerEntry
   ) => {
     if (answersById[questionId] || advancingRef.current) return;
 
-    if (isCorrect) {
+    if (pointsEarned === 10) {
       setConfettiBurstKey((prev) => prev + 1);
     }
 
@@ -361,7 +362,7 @@ export function QuizApp() {
       ...prev,
       [questionId]: entry,
     }));
-    recordScoreOnce(questionId, isCorrect);
+    recordScoreOnce(questionId, pointsEarned);
   };
 
   // 1. Welcome Screen
@@ -537,13 +538,16 @@ export function QuizApp() {
   }
 
   // 4. Achievement Results Screen & 5. Dedicated Share Page
-  if (phase === 'results') {
-    const finalScore =
-      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+  const maxPoints = totalQuestions * 10;
+  const scaledScore =
+    maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100) : 0;
 
+  if (phase === 'results') {
     return (
       <QuizResultsScreen
-        finalScore={finalScore}
+        finalScore={scaledScore}
+        earnedPoints={totalPoints}
+        maxPoints={maxPoints}
         onShareScore={handleOpenShare}
         onRestartQuiz={handleRestartQuiz}
       />
@@ -551,12 +555,9 @@ export function QuizApp() {
   }
 
   if (phase === 'share') {
-    const finalScore =
-      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
-
     return (
       <ShareAchievementScreen
-        finalScore={finalScore}
+        finalScore={scaledScore}
         onBackToResults={handleBackToResults}
         onRestartQuiz={handleRestartQuiz}
       />
@@ -567,6 +568,8 @@ export function QuizApp() {
   const currentQuestion = questions[currentIndex];
   if (!currentQuestion) return null;
 
+  const regularQuestionsCount = questions.filter((q) => !q.isBonus).length;
+  const bonusQuestionsCount = totalQuestions - regularQuestionsCount;
   const isLastQuestion = currentIndex === totalQuestions - 1;
   const savedEntry = answersById[currentQuestion.id];
   const hasAnswered = Boolean(savedEntry);
@@ -592,9 +595,17 @@ export function QuizApp() {
         {/* Responsive Header: Mobile wraps progress bar to row 2; Tablet/Laptop displays single inline row */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-2 px-1">
           <div className="order-1 flex items-center gap-2">
-            <span className="text-sm sm:text-lg font-bold text-[#0f2942] tabular-nums whitespace-nowrap">
-              Question {currentIndex + 1} of {totalQuestions}
-            </span>
+            {currentQuestion.isBonus ? (
+              <span className="inline-flex items-center gap-1.5 text-sm sm:text-lg font-bold text-amber-700 tabular-nums whitespace-nowrap">
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" aria-hidden="true" />
+                <span>Bonus Question ({currentIndex + 1} of {totalQuestions})</span>
+              </span>
+            ) : (
+              <span className="text-sm sm:text-lg font-bold text-[#0f2942] tabular-nums whitespace-nowrap">
+                Question {currentIndex + 1} of {regularQuestionsCount}
+                {bonusQuestionsCount > 0 ? ` (+${bonusQuestionsCount} Bonus)` : ''}
+              </span>
+            )}
             <OfflineIndicator isOnline={isOnline} />
           </div>
 
@@ -683,8 +694,8 @@ export function QuizApp() {
               explanation={currentQuestion.explanation}
               isLastQuestion={isLastQuestion}
               savedState={savedEntry?.kind === 'grid' ? savedEntry.state : undefined}
-              onComplete={(ok, state) =>
-                handleCaptchaComplete(currentQuestion.id, ok, { kind: 'grid', state })
+              onComplete={(pts, state) =>
+                handleCaptchaComplete(currentQuestion.id, pts, { kind: 'grid', state })
               }
               onProceedNext={goToNext}
             />
@@ -707,8 +718,8 @@ export function QuizApp() {
               explanation={currentQuestion.explanation}
               isLastQuestion={isLastQuestion}
               savedState={savedEntry?.kind === 'pairs' ? savedEntry.state : undefined}
-              onComplete={(ok, state) =>
-                handleCaptchaComplete(currentQuestion.id, ok, { kind: 'pairs', state })
+              onComplete={(pts, state) =>
+                handleCaptchaComplete(currentQuestion.id, pts, { kind: 'pairs', state })
               }
               onProceedNext={goToNext}
             />
@@ -727,8 +738,8 @@ export function QuizApp() {
               explanation={currentQuestion.explanation}
               isLastQuestion={isLastQuestion}
               savedState={savedEntry?.kind === 'sequence' ? savedEntry.state : undefined}
-              onComplete={(ok, state) =>
-                handleCaptchaComplete(currentQuestion.id, ok, { kind: 'sequence', state })
+              onComplete={(pts, state) =>
+                handleCaptchaComplete(currentQuestion.id, pts, { kind: 'sequence', state })
               }
               onProceedNext={goToNext}
             />
@@ -764,7 +775,7 @@ function StandardQuestionCard({
   onSelectOption,
   onProceedNext,
 }: StandardQuestionCardProps) {
-  const [showHint, setShowHint] = useState(false);
+  const [showHint, setShowHint] = useState(true);
   const hasAnswered = selectedOptionIndex !== null;
   const isCorrectSelection =
     hasAnswered && selectedOptionIndex === question.correctIndex;
@@ -929,8 +940,8 @@ function StandardQuestionCard({
             <div className="space-y-1 min-w-0">
               <p className="text-base sm:text-xl font-bold leading-snug">
                 {isCorrectSelection
-                  ? 'Correct Answer!'
-                  : `Incorrect! The correct answer is ${correctOption?.text ?? ''}.`}
+                  ? 'Correct Answer! (+10 / 10 pts)'
+                  : `Incorrect! (0 / 10 pts) The correct answer is ${correctOption?.text ?? ''}.`}
               </p>
 
               {question.explanation && (

@@ -15,6 +15,7 @@ export interface GridSavedState {
   selectedIds: string[];
   verified: boolean;
   passed: boolean;
+  pointsEarned: number;
 }
 
 interface CaptchaGridChallengeProps {
@@ -28,7 +29,7 @@ interface CaptchaGridChallengeProps {
   explanation?: string;
   isLastQuestion: boolean;
   savedState?: GridSavedState;
-  onComplete: (isCorrect: boolean, state: GridSavedState) => void;
+  onComplete: (pointsEarned: number, state: GridSavedState) => void;
   onProceedNext: () => void;
 }
 
@@ -76,7 +77,10 @@ export function CaptchaGridChallenge({
   const [selectedIds, setSelectedIds] = useState<string[]>(savedState?.selectedIds ?? []);
   const [verified, setVerified] = useState<boolean>(savedState?.verified ?? false);
   const [passed, setPassed] = useState<boolean>(savedState?.passed ?? false);
-  const [showHint, setShowHint] = useState<boolean>(false);
+  const [pointsEarned, setPointsEarned] = useState<number>(
+    savedState?.pointsEarned ?? (savedState?.passed ? 10 : 0)
+  );
+  const [showHint, setShowHint] = useState<boolean>(true);
 
   const toggleTile = (id: string) => {
     if (verified) return;
@@ -96,14 +100,38 @@ export function CaptchaGridChallenge({
   const handleVerify = () => {
     if (verified || selectedIds.length === 0) return;
 
-    const correctIds = randomizedTiles.filter((t) => t.isCorrect).map((t) => t.id);
-    const allCorrectSelected = correctIds.every((id) => selectedIds.includes(id));
-    const noWrongSelected = selectedIds.every((id) =>
-      randomizedTiles.find((t) => t.id === id)?.isCorrect
-    );
-    const isFullPass = allCorrectSelected && noWrongSelected;
+    const correctTiles = randomizedTiles.filter((t) => t.isCorrect);
+    const totalCorrect = correctTiles.length;
+    const totalWrong = randomizedTiles.length - totalCorrect;
+    const correctSelected = selectedIds.filter(
+      (id) => randomizedTiles.find((t) => t.id === id)?.isCorrect
+    ).length;
+    const wrongSelected = selectedIds.length - correctSelected;
 
-    if (isFullPass) {
+    let earned = 0;
+    if (correctSelected > 0 && totalCorrect > 0) {
+      if (correctSelected === totalCorrect && wrongSelected === 0) {
+        earned = 10;
+      } else if (totalWrong > 0 && wrongSelected >= totalWrong) {
+        earned = 2;
+      } else {
+        const tiers = [0, 2, 5, 8, 10];
+        const ratio = correctSelected / totalCorrect;
+        let tierIndex = 1;
+        if (correctSelected === totalCorrect) {
+          tierIndex = 4;
+        } else if (ratio >= 0.75) {
+          tierIndex = 3;
+        } else if (ratio >= 0.4) {
+          tierIndex = 2;
+        }
+        const adjustedIndex = Math.max(1, tierIndex - wrongSelected);
+        earned = tiers[adjustedIndex];
+      }
+    }
+
+    const isFullPass = earned === 10;
+    if (earned >= 5) {
       playCorrectSound();
     } else {
       playIncorrectSound();
@@ -111,7 +139,13 @@ export function CaptchaGridChallenge({
 
     setVerified(true);
     setPassed(isFullPass);
-    onComplete(isFullPass, { selectedIds, verified: true, passed: isFullPass });
+    setPointsEarned(earned);
+    onComplete(earned, {
+      selectedIds,
+      verified: true,
+      passed: isFullPass,
+      pointsEarned: earned,
+    });
   };
 
   const isTextTerms = theme === 'dark-neon';
@@ -250,21 +284,32 @@ export function CaptchaGridChallenge({
             className={`relative z-10 rounded-2xl border p-3 sm:p-4 space-y-2.5 sm:space-y-3 ${
               passed
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : pointsEarned > 0
+                ? 'bg-amber-50 border-amber-300 text-amber-950'
                 : 'bg-red-50 border-red-300 text-red-950'
             }`}
           >
             <div className="flex items-start gap-2.5">
               {passed ? (
                 <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-700 shrink-0 mt-0.5" />
+              ) : pointsEarned > 0 ? (
+                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-700 shrink-0 mt-0.5" />
               ) : (
                 <XCircle className="w-5 h-5 sm:w-6 sm:h-6 text-red-700 shrink-0 mt-0.5" />
               )}
               <div className="space-y-1 min-w-0">
                 <p className="text-sm sm:text-lg font-bold leading-snug">
                   {passed
-                    ? 'Correct Answer!'
-                    : 'Not quite! Correct answers are green.'}
+                    ? 'Correct Answer! (+10 / 10 pts)'
+                    : pointsEarned > 0
+                    ? `Nice Try! Partial Credit (+${pointsEarned} / 10 pts)`
+                    : 'Not quite! (0 / 10 pts) Correct answers are green.'}
                 </p>
+                {pointsEarned > 0 && !passed && (
+                  <p className="text-xs sm:text-sm font-semibold opacity-90">
+                    All correct tiles are highlighted in green.
+                  </p>
+                )}
                 {explanation && (
                   <p className="text-xs sm:text-base leading-snug opacity-95">
                     {explanation}

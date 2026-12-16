@@ -43,6 +43,7 @@ export interface CaptchaSequenceStep {
 export interface QuizQuestion {
   id: number;
   type: QuestionType;
+  isBonus?: boolean;
   question: string;
   instruction?: string;
   questionImage?: QuizImage;
@@ -515,6 +516,75 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
       { id: 'bad-photo', label: "Share friend's private photo", isCorrect: false },
       { id: 'bad-trust', label: 'Believe every claim 100%', isCorrect: false },
       { id: 'bad-pass', label: 'Type passwords into chats', isCorrect: false },
+    ],
+  },
+  // 19. CAPTCHA: Match Core AI Terms to Their Meaning
+  {
+    id: 25,
+    type: 'captcha-pairs',
+    question: 'Match each AI term to what it means in simple words',
+    instruction: 'Tap an AI term on the left, then tap its meaning on the right.',
+    pairsLeftTitle: 'AI Term',
+    pairsRightTitle: 'Meaning',
+    options: [],
+    correctIndex: 0,
+    hint: 'Think of Training Data like study textbooks, and Hallucination as guessing confidently!',
+    explanation:
+      'Hallucination is when AI invents a wrong answer, a Token is a word chunk, Training Data are study examples, and an Algorithm is step-by-step rules.',
+    leftPairs: [
+      { id: 'term-hallu', label: 'Hallucination', matchId: 'mean-hallu' },
+      { id: 'term-token', label: 'Token', matchId: 'mean-token' },
+      { id: 'term-data', label: 'Training Data', matchId: 'mean-data' },
+      { id: 'term-algo', label: 'Algorithm', matchId: 'mean-algo' },
+    ],
+    rightPairs: [
+      { id: 'mean-algo', label: 'Step-by-step rules to solve a task' },
+      { id: 'mean-hallu', label: 'AI inventing a confident wrong answer' },
+      { id: 'mean-data', label: 'Example files AI studies to learn' },
+      { id: 'mean-token', label: 'A small word chunk AI reads' },
+    ],
+  },
+  // 20. Multiple Choice: Machine Learning Meaning
+  {
+    id: 26,
+    type: 'text',
+    question: 'What is "Machine Learning" in Artificial Intelligence?',
+    options: [
+      { text: 'A. Teaching robots how to repair factory machines' },
+      { text: 'B. Computers learning patterns from examples instead of fixed rules' },
+      { text: 'C. Connecting multiple computers with cables' },
+      { text: "D. Upgrading a computer's memory chip" },
+    ],
+    correctIndex: 1,
+    hint: 'Think about how a child learns to recognize a dog after seeing lots of dog photos!',
+    explanation:
+      'Machine Learning lets computers study examples and spot patterns on their own instead of following hand-written rules for every case.',
+  },
+  // 21. BONUS QUESTION: Match Modern AI Terms
+  {
+    id: 27,
+    type: 'captcha-pairs',
+    isBonus: true,
+    question: 'Bonus Challenge: Match each modern AI term to its meaning',
+    instruction: 'Tap a modern AI term on the left, then tap its matching meaning on the right.',
+    pairsLeftTitle: 'Modern AI Term',
+    pairsRightTitle: 'Meaning',
+    options: [],
+    correctIndex: 0,
+    hint: '"Neural" relates to brain cells, and "Deepfake" combines deep learning with fake media.',
+    explanation:
+      'Neural Networks mimic brain connections, Deepfakes are AI-generated fake media, AI Agents plan and act across steps, and Bias comes from skewed data.',
+    leftPairs: [
+      { id: 'mod-neural', label: 'Neural Network', matchId: 'mmean-neural' },
+      { id: 'mod-deepfake', label: 'Deepfake', matchId: 'mmean-deepfake' },
+      { id: 'mod-agent', label: 'AI Agent', matchId: 'mmean-agent' },
+      { id: 'mod-bias', label: 'Bias', matchId: 'mmean-bias' },
+    ],
+    rightPairs: [
+      { id: 'mmean-bias', label: 'Unfair results from skewed data' },
+      { id: 'mmean-agent', label: 'AI that plans steps and uses tools' },
+      { id: 'mmean-neural', label: 'Brain-inspired layers spotting patterns' },
+      { id: 'mmean-deepfake', label: 'Fake photo, voice, or video made by AI' },
     ],
   },
 ];

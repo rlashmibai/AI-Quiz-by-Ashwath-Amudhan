@@ -15,6 +15,7 @@ export interface SequenceSavedState {
   selectedOrder: string[];
   verified: boolean;
   passed: boolean;
+  pointsEarned: number;
 }
 
 interface CaptchaSequenceChallengeProps {
@@ -28,7 +29,7 @@ interface CaptchaSequenceChallengeProps {
   explanation?: string;
   isLastQuestion: boolean;
   savedState?: SequenceSavedState;
-  onComplete: (isCorrect: boolean, state: SequenceSavedState) => void;
+  onComplete: (pointsEarned: number, state: SequenceSavedState) => void;
   onProceedNext: () => void;
 }
 
@@ -76,7 +77,10 @@ export function CaptchaSequenceChallenge({
   const [selectedOrder, setSelectedOrder] = useState<string[]>(savedState?.selectedOrder ?? []);
   const [verified, setVerified] = useState<boolean>(savedState?.verified ?? false);
   const [passed, setPassed] = useState<boolean>(savedState?.passed ?? false);
-  const [showHint, setShowHint] = useState<boolean>(false);
+  const [pointsEarned, setPointsEarned] = useState<number>(
+    savedState?.pointsEarned ?? (savedState?.passed ? 10 : 0)
+  );
+  const [showHint, setShowHint] = useState<boolean>(true);
 
   const handleToggleStep = (stepId: string) => {
     if (verified) return;
@@ -110,11 +114,29 @@ export function CaptchaSequenceChallenge({
 
   const handleVerify = () => {
     if (verified || !allSelected) return;
-    const isExactMatch = orderedCorrect.every(
+    const totalSteps = orderedCorrect.length;
+    const correctPositions = orderedCorrect.filter(
       (step, idx) => selectedOrder[idx] === step.id
-    );
+    ).length;
 
-    if (isExactMatch) {
+    let earned = 0;
+    if (totalSteps > 0) {
+      if (correctPositions === totalSteps) {
+        earned = 10;
+      } else {
+        const ratio = correctPositions / totalSteps;
+        if (ratio >= 0.7) {
+          earned = 8;
+        } else if (ratio >= 0.45) {
+          earned = 5;
+        } else if (correctPositions >= 1) {
+          earned = 2;
+        }
+      }
+    }
+
+    const isExactMatch = earned === 10;
+    if (earned >= 5) {
       playCorrectSound();
     } else {
       playIncorrectSound();
@@ -122,7 +144,13 @@ export function CaptchaSequenceChallenge({
 
     setVerified(true);
     setPassed(isExactMatch);
-    onComplete(isExactMatch, { selectedOrder, verified: true, passed: isExactMatch });
+    setPointsEarned(earned);
+    onComplete(earned, {
+      selectedOrder,
+      verified: true,
+      passed: isExactMatch,
+      pointsEarned: earned,
+    });
   };
 
   return (
@@ -272,26 +300,61 @@ export function CaptchaSequenceChallenge({
             className={`rounded-2xl border p-3 sm:p-3.5 space-y-2.5 ${
               passed
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                : pointsEarned > 0
+                ? 'bg-amber-50 border-amber-300 text-amber-950'
                 : 'bg-red-50 border-red-300 text-red-950'
             }`}
           >
             <div className="flex items-start gap-2.5">
               {passed ? (
                 <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              ) : pointsEarned > 0 ? (
+                <CheckCircle2 className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
               ) : (
                 <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
               )}
-              <div className="space-y-1 min-w-0">
+              <div className="space-y-2 min-w-0 flex-1">
                 <p className="text-sm sm:text-base font-bold leading-snug">
                   {passed
-                    ? 'Correct Answer! Sequence assembled!'
-                    : `Order: ${orderedCorrect.map((s, i) => `${i + 1}. ${s.label}`).join(' → ')}`}
+                    ? 'Correct Answer! Sequence assembled! (+10 / 10 pts)'
+                    : pointsEarned > 0
+                    ? `Nice Try! Partial Credit (+${pointsEarned} / 10 pts)`
+                    : 'Not quite! (0 / 10 pts) Here is the correct order:'}
                 </p>
                 {explanation && (
-                  <p className="text-xs sm:text-base leading-snug opacity-95">
+                  <p className="text-xs sm:text-sm leading-snug opacity-95">
                     {explanation}
                   </p>
                 )}
+
+                <div className="overflow-hidden rounded-xl border border-black/10 bg-white/85 text-[#0f2942]">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        <th className="py-1.5 px-2.5 w-8 tabular-nums">#</th>
+                        <th className="py-1.5 px-2.5">Step</th>
+                        {orderedCorrect.some((s) => Boolean(s.subtitle)) && (
+                          <th className="py-1.5 px-2.5">Details</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200/80">
+                      {orderedCorrect.map((step, idx) => (
+                        <tr key={step.id}>
+                          <td className="py-1.5 px-2.5 font-bold text-indigo-700 tabular-nums">
+                            {idx + 1}
+                          </td>
+                          <td className="py-1.5 px-2.5 font-bold">{step.label}</td>
+                          {orderedCorrect.some((s) => Boolean(s.subtitle)) && (
+                            <td className="py-1.5 px-2.5 text-slate-600 font-medium">
+                              {step.subtitle ?? '-'}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -359,17 +422,18 @@ export function CaptchaSequenceChallenge({
                     />
                   </div>
                 ) : (
-                  <div className="w-full h-20 sm:h-24 md:h-28 rounded-lg bg-white/80 border border-white shadow-xs flex flex-col items-center justify-center gap-1.5 px-2">
-                    <Layers className="w-7 h-7 sm:w-8 sm:h-8 text-indigo-600 shrink-0" aria-hidden="true" />
-                    {step.subtitle && (
-                      <span className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">
-                        {step.subtitle}
-                      </span>
-                    )}
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white/90 border border-white shadow-xs flex items-center justify-center mt-2">
+                    <Layers className="w-6 h-6 sm:w-7 sm:h-7 text-indigo-600 shrink-0" aria-hidden="true" />
                   </div>
                 )}
 
-                <span className="text-xs sm:text-sm md:text-base font-bold text-[#0f2942] leading-tight">
+                <span
+                  className={
+                    step.imageSrc
+                      ? 'text-xs sm:text-sm md:text-base font-bold text-[#0f2942] leading-tight'
+                      : 'text-sm sm:text-base md:text-lg font-bold text-[#0f2942] leading-tight pb-2'
+                  }
+                >
                   {step.label}
                 </span>
               </motion.button>
