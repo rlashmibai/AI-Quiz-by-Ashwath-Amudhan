@@ -62,12 +62,35 @@ export function usePWAInstall() {
     }
 
     // Register /sw.js (in dev, sw.js clears caches and bypasses fetch interception cleanly)
+    let cleanupSwListener: (() => void) | null = null;
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
-        // Silently ignore in unsupported embedded contexts
-      });
+      const isDevHost =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname.startsWith('ais-dev-');
 
-      if (process.env.NODE_ENV !== 'production' && 'caches' in window) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let refreshing = false;
+      const handleControllerChange = () => {
+        if (isDevHost || process.env.NODE_ENV !== 'production') return;
+        if (!hadController || refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+      cleanupSwListener = () =>
+        navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then((reg) => {
+          reg.update().catch(() => undefined);
+        })
+        .catch(() => {
+          // Silently ignore in unsupported embedded contexts
+        });
+
+      if ((isDevHost || process.env.NODE_ENV !== 'production') && 'caches' in window) {
         caches
           .keys()
           .then((keys) =>
@@ -169,6 +192,7 @@ export function usePWAInstall() {
     document.addEventListener('fullscreenchange', handleFullscreenChange);
 
     return () => {
+      cleanupSwListener?.();
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);

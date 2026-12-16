@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ai-quiz-offline-v9';
+const CACHE_NAME = 'ai-quiz-offline-v11';
 
 const IS_DEV_HOST =
   self.location.hostname === 'localhost' ||
@@ -151,7 +151,7 @@ self.addEventListener('fetch', (event) => {
   // Navigation requests: Network-first with cached '/' fallback for offline boot
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((networkRes) => {
           if (networkRes && networkRes.ok && isHtmlResponse(networkRes)) {
             const copy = networkRes.clone();
