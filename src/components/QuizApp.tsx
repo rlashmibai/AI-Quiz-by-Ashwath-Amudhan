@@ -39,8 +39,9 @@ import {
 } from './PWAControls';
 import { ProjectRatingEndScreen } from './ProjectRatingEndScreen';
 import { QuizResultsScreen } from './QuizResultsScreen';
+import { ShareAchievementScreen } from './ShareAchievementScreen';
 
-type QuizPhase = 'welcome' | 'intro-rating' | 'quiz' | 'results';
+type QuizPhase = 'welcome' | 'intro-rating' | 'quiz' | 'results' | 'share';
 
 interface QuizHistoryState {
   __aiQuizNav: true;
@@ -53,12 +54,14 @@ function buildQuizUrl(phase: QuizPhase, questionIndex: number): string {
   if (phase === 'intro-rating') return `${base}#rate`;
   if (phase === 'quiz') return `${base}#q${questionIndex + 1}`;
   if (phase === 'results') return `${base}#results`;
+  if (phase === 'share') return `${base}#share`;
   return base;
 }
 
 function parseQuizHash(hash: string, totalQuestions: number): { phase: QuizPhase; questionIndex: number } {
   if (hash === '#rate') return { phase: 'intro-rating', questionIndex: 0 };
   if (hash === '#results') return { phase: 'results', questionIndex: Math.max(0, totalQuestions - 1) };
+  if (hash === '#share') return { phase: 'share', questionIndex: Math.max(0, totalQuestions - 1) };
   const match = /^#q(\d+)$/.exec(hash);
   if (match) {
     const idx = Math.min(Math.max(0, Number.parseInt(match[1], 10) - 1), Math.max(0, totalQuestions - 1));
@@ -307,6 +310,16 @@ export function QuizApp() {
     pushQuizHistory('welcome', 0);
   };
 
+  const handleOpenShare = () => {
+    setPhase('share');
+    pushQuizHistory('share', currentIndexRef.current);
+  };
+
+  const handleBackToResults = () => {
+    setPhase('results');
+    pushQuizHistory('results', currentIndexRef.current);
+  };
+
   const recordScoreOnce = (questionId: number, isCorrect: boolean) => {
     if (scoredQuestionIdsRef.current.has(questionId)) return;
     scoredQuestionIdsRef.current.add(questionId);
@@ -523,7 +536,7 @@ export function QuizApp() {
     );
   }
 
-  // 4. Achievement Results Screen
+  // 4. Achievement Results Screen & 5. Dedicated Share Page
   if (phase === 'results') {
     const finalScore =
       totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
@@ -531,6 +544,20 @@ export function QuizApp() {
     return (
       <QuizResultsScreen
         finalScore={finalScore}
+        onShareScore={handleOpenShare}
+        onRestartQuiz={handleRestartQuiz}
+      />
+    );
+  }
+
+  if (phase === 'share') {
+    const finalScore =
+      totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+
+    return (
+      <ShareAchievementScreen
+        finalScore={finalScore}
+        onBackToResults={handleBackToResults}
         onRestartQuiz={handleRestartQuiz}
       />
     );

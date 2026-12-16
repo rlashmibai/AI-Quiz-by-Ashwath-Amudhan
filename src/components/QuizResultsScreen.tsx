@@ -8,115 +8,13 @@ import {
   Medal,
   Rocket,
   RotateCcw,
+  Share2,
   Sparkles,
   Trophy,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { playCelebrationSound } from '@/lib/quizAudio';
-
-interface AchievementTier {
-  id: 'explorer' | 'beginner' | 'learner' | 'enthusiast' | 'expert' | 'champion';
-  title: string;
-  imageSrc: string;
-  imageAlt: string;
-  message: string;
-  gradientClass: string;
-  badgeBgClass: string;
-  scoreColorClass: string;
-  ringClass: string;
-  showConfetti: boolean;
-}
-
-function getAchievementTier(score: number): AchievementTier {
-  if (score <= 20) {
-    return {
-      id: 'explorer',
-      title: 'AI Explorer',
-      imageSrc: '/images/achievements/explorer.jpg',
-      imageAlt: '3D adventure compass illustration for AI Explorer',
-      message:
-        "Every great discovery starts with curiosity! Keep exploring the exciting world of AI, and you're off to a wonderful start!",
-      gradientClass: 'from-teal-500 via-emerald-500 to-cyan-500',
-      badgeBgClass: 'bg-teal-600 text-white',
-      scoreColorClass: 'text-teal-700',
-      ringClass: 'ring-teal-200 border-teal-200',
-      showConfetti: false,
-    };
-  }
-  if (score <= 40) {
-    return {
-      id: 'beginner',
-      title: 'AI Beginner',
-      imageSrc: '/images/achievements/beginner.jpg',
-      imageAlt: '3D glowing light bulb illustration for AI Beginner',
-      message:
-        "Bright ideas are sparking! You're lighting up your AI journey and discovering how smart technology works!",
-      gradientClass: 'from-amber-400 via-orange-400 to-yellow-500',
-      badgeBgClass: 'bg-amber-500 text-white',
-      scoreColorClass: 'text-amber-600',
-      ringClass: 'ring-amber-200 border-amber-200',
-      showConfetti: false,
-    };
-  }
-  if (score <= 60) {
-    return {
-      id: 'learner',
-      title: 'AI Learner',
-      imageSrc: '/images/achievements/learner.jpg',
-      imageAlt: '3D glowing digital brain illustration for AI Learner',
-      message:
-        'Awesome progress! Your digital thinking skills are growing stronger with every AI concept you unlock!',
-      gradientClass: 'from-violet-600 via-purple-600 to-cyan-500',
-      badgeBgClass: 'bg-violet-600 text-white',
-      scoreColorClass: 'text-violet-700',
-      ringClass: 'ring-violet-200 border-violet-200',
-      showConfetti: false,
-    };
-  }
-  if (score <= 80) {
-    return {
-      id: 'enthusiast',
-      title: 'AI Enthusiast',
-      imageSrc: '/images/achievements/enthusiast.jpg',
-      imageAlt: '3D colourful rocket illustration for AI Enthusiast',
-      message:
-        'Ready for liftoff! You have an impressive grasp of Artificial Intelligence and how it powers everyday life!',
-      gradientClass: 'from-blue-600 via-indigo-600 to-sky-500',
-      badgeBgClass: 'bg-blue-600 text-white',
-      scoreColorClass: 'text-blue-700',
-      ringClass: 'ring-blue-200 border-blue-200',
-      showConfetti: false,
-    };
-  }
-  if (score <= 90) {
-    return {
-      id: 'expert',
-      title: 'AI Expert',
-      imageSrc: '/images/achievements/expert.jpg',
-      imageAlt: '3D gleaming achievement medal illustration for AI Expert',
-      message:
-        'Outstanding achievement! Your sharp AI knowledge and problem-solving skills truly shine!',
-      gradientClass: 'from-indigo-700 via-blue-700 to-purple-600',
-      badgeBgClass: 'bg-indigo-700 text-white',
-      scoreColorClass: 'text-indigo-700',
-      ringClass: 'ring-indigo-300 border-indigo-300',
-      showConfetti: true,
-    };
-  }
-  return {
-    id: 'champion',
-    title: 'AI Champion',
-    imageSrc: '/images/achievements/champion.jpg',
-    imageAlt: '3D golden championship trophy illustration for AI Champion',
-    message:
-      "Phenomenal mastery! You're an unstoppable AI Champion, ready to imagine, innovate, and inspire the future!",
-    gradientClass: 'from-amber-500 via-orange-500 to-rose-500',
-    badgeBgClass: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white',
-    scoreColorClass: 'text-amber-600',
-    ringClass: 'ring-amber-300 border-amber-300',
-    showConfetti: true,
-  };
-}
+import { AchievementTier, getAchievementTier } from '@/lib/achievements';
+import { playCelebrationSound, playTapSound } from '@/lib/quizAudio';
 
 function AchievementIcon({ id }: { id: AchievementTier['id'] }) {
   switch (id) {
@@ -200,11 +98,13 @@ function ConfettiBurst() {
 
 interface QuizResultsScreenProps {
   finalScore: number;
+  onShareScore: () => void;
   onRestartQuiz: () => void;
 }
 
 export function QuizResultsScreen({
   finalScore,
+  onShareScore,
   onRestartQuiz,
 }: QuizResultsScreenProps) {
   const tier = getAchievementTier(finalScore);
@@ -305,16 +205,32 @@ export function QuizResultsScreen({
                 </p>
               </div>
 
-              <motion.button
-                whileTap={{ scale: 0.94 }}
-                whileHover={{ scale: 1.02 }}
-                type="button"
-                onClick={onRestartQuiz}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[52px] sm:min-h-[58px] px-7 sm:px-8 py-3 text-base sm:text-xl font-semibold text-white bg-[#0f2942] hover:bg-[#163a5c] rounded-xl shadow-sm transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d9488]"
-              >
-                <RotateCcw className="w-5 h-5 sm:w-6 sm:h-6" />
-                <span>Restart Quiz</span>
-              </motion.button>
+              <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                <motion.button
+                  whileTap={{ scale: 0.94 }}
+                  whileHover={{ scale: 1.02 }}
+                  type="button"
+                  onClick={() => {
+                    playTapSound();
+                    onShareScore();
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[52px] sm:min-h-[58px] px-6 sm:px-7 py-3 text-base sm:text-lg font-bold text-white bg-[#0d9488] hover:bg-[#0b7e74] rounded-xl shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d9488]"
+                >
+                  <Share2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>Share Badge</span>
+                </motion.button>
+
+                <motion.button
+                  whileTap={{ scale: 0.94 }}
+                  whileHover={{ scale: 1.02 }}
+                  type="button"
+                  onClick={onRestartQuiz}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[52px] sm:min-h-[58px] px-6 sm:px-7 py-3 text-base sm:text-lg font-semibold text-white bg-[#0f2942] hover:bg-[#163a5c] rounded-xl shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d9488]"
+                >
+                  <RotateCcw className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>Restart Quiz</span>
+                </motion.button>
+              </div>
             </div>
           </div>
         </div>
