@@ -775,7 +775,7 @@ function StandardQuestionCard({
   onSelectOption,
   onProceedNext,
 }: StandardQuestionCardProps) {
-  const [showHint, setShowHint] = useState(true);
+  const [showHint, setShowHint] = useState(false);
   const hasAnswered = selectedOptionIndex !== null;
   const isCorrectSelection =
     hasAnswered && selectedOptionIndex === question.correctIndex;

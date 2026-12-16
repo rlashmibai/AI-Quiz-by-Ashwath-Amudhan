@@ -80,7 +80,7 @@ export function CaptchaGridChallenge({
   const [pointsEarned, setPointsEarned] = useState<number>(
     savedState?.pointsEarned ?? (savedState?.passed ? 10 : 0)
   );
-  const [showHint, setShowHint] = useState<boolean>(true);
+  const [showHint, setShowHint] = useState<boolean>(false);
 
   const toggleTile = (id: string) => {
     if (verified) return;

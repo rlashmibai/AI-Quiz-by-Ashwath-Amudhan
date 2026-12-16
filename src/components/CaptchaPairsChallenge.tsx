@@ -79,10 +79,38 @@ export function CaptchaPairsChallenge({
     () => seededShuffle(leftPairs, shuffleSeed + questionId * 31),
     [leftPairs, shuffleSeed, questionId]
   );
-  const randomizedRight = useMemo(
-    () => seededShuffle(rightPairs, shuffleSeed + questionId * 79),
-    [rightPairs, shuffleSeed, questionId]
-  );
+  const randomizedRight = useMemo(() => {
+    if (rightPairs.length <= 1) return [...rightPairs];
+
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      const candidate = seededShuffle(
+        rightPairs,
+        shuffleSeed + questionId * 79 + attempt * 17
+      );
+      const hasStraightPair = randomizedLeft.some(
+        (leftItem, idx) => candidate[idx]?.id === leftItem.matchId
+      );
+      if (!hasStraightPair) {
+        return candidate;
+      }
+    }
+
+    const candidate = seededShuffle(rightPairs, shuffleSeed + questionId * 79);
+    for (let i = 0; i < randomizedLeft.length; i += 1) {
+      if (candidate[i]?.id === randomizedLeft[i].matchId) {
+        const swapIdx = candidate.findIndex(
+          (r, j) =>
+            j !== i &&
+            r.id !== randomizedLeft[i].matchId &&
+            candidate[i].id !== randomizedLeft[j]?.matchId
+        );
+        if (swapIdx !== -1) {
+          [candidate[i], candidate[swapIdx]] = [candidate[swapIdx], candidate[i]];
+        }
+      }
+    }
+    return candidate;
+  }, [randomizedLeft, rightPairs, shuffleSeed, questionId]);
 
   const [activeLeftId, setActiveLeftId] = useState<string | null>(null);
   const [connections, setConnections] = useState<Record<string, string>>(
@@ -93,7 +121,7 @@ export function CaptchaPairsChallenge({
   const [pointsEarned, setPointsEarned] = useState<number>(
     savedState?.pointsEarned ?? (savedState?.passed ? 10 : 0)
   );
-  const [showHint, setShowHint] = useState<boolean>(true);
+  const [showHint, setShowHint] = useState<boolean>(false);
   const [lines, setLines] = useState<LineCoords[]>([]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);

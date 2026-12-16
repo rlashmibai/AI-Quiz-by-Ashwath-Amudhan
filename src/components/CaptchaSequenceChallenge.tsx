@@ -65,14 +65,42 @@ export function CaptchaSequenceChallenge({
   onComplete,
   onProceedNext,
 }: CaptchaSequenceChallengeProps) {
-  const randomizedSteps = useMemo(
-    () => seededShuffle(steps, shuffleSeed + questionId * 53),
-    [steps, shuffleSeed, questionId]
-  );
   const orderedCorrect = useMemo(
     () => [...steps].sort((a, b) => a.orderIndex - b.orderIndex),
     [steps]
   );
+  const randomizedSteps = useMemo(() => {
+    if (steps.length <= 1) return [...steps];
+
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      const candidate = seededShuffle(
+        steps,
+        shuffleSeed + questionId * 53 + attempt * 19
+      );
+      const hasSameSlot = candidate.some(
+        (step, idx) => step.id === orderedCorrect[idx]?.id
+      );
+      if (!hasSameSlot) {
+        return candidate;
+      }
+    }
+
+    const candidate = seededShuffle(steps, shuffleSeed + questionId * 53);
+    for (let i = 0; i < orderedCorrect.length; i += 1) {
+      if (candidate[i]?.id === orderedCorrect[i]?.id) {
+        const swapIdx = candidate.findIndex(
+          (s, j) =>
+            j !== i &&
+            s.id !== orderedCorrect[i]?.id &&
+            candidate[i]?.id !== orderedCorrect[j]?.id
+        );
+        if (swapIdx !== -1) {
+          [candidate[i], candidate[swapIdx]] = [candidate[swapIdx], candidate[i]];
+        }
+      }
+    }
+    return candidate;
+  }, [steps, orderedCorrect, shuffleSeed, questionId]);
 
   const [selectedOrder, setSelectedOrder] = useState<string[]>(savedState?.selectedOrder ?? []);
   const [verified, setVerified] = useState<boolean>(savedState?.verified ?? false);
@@ -80,7 +108,7 @@ export function CaptchaSequenceChallenge({
   const [pointsEarned, setPointsEarned] = useState<number>(
     savedState?.pointsEarned ?? (savedState?.passed ? 10 : 0)
   );
-  const [showHint, setShowHint] = useState<boolean>(true);
+  const [showHint, setShowHint] = useState<boolean>(false);
 
   const handleToggleStep = (stepId: string) => {
     if (verified) return;
