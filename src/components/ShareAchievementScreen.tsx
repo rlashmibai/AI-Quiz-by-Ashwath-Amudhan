@@ -96,16 +96,18 @@ export function ShareAchievementScreen({
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.origin) {
-      setAppUrl(window.location.origin);
+      setAppUrl(window.location.origin.replace(/\/+$/, ''));
     }
   }, []);
 
-  const defaultMessage = `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${appUrl}`;
+  const shareUrl = `${appUrl}/?score=${finalScore}`;
+  const defaultMessage = `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${shareUrl}`;
   const [shareMessage, setShareMessage] = useState(defaultMessage);
 
   useEffect(() => {
+    const nextShareUrl = `${appUrl}/?score=${finalScore}`;
     setShareMessage(
-      `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${appUrl}`
+      `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${nextShareUrl}`
     );
   }, [appUrl, finalScore, tier.title]);
 
@@ -125,7 +127,7 @@ export function ShareAchievementScreen({
 
   const handleCopyLink = async () => {
     playTapSound();
-    const ok = await copyTextSafely(appUrl);
+    const ok = await copyTextSafely(shareUrl);
     if (ok) {
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2200);
@@ -136,24 +138,37 @@ export function ShareAchievementScreen({
     playTapSound();
     setDownloadingImage(true);
     try {
+      try {
+        const res = await fetch(`/api/og?score=${finalScore}`);
+        if (res.ok) {
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.download = `ai-quiz-${tier.id}-${finalScore}.png`;
+          link.href = blobUrl;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+          return;
+        }
+      } catch {
+        // Fallback to local canvas when offline
+      }
+
       const canvas = document.createElement('canvas');
       canvas.width = 1200;
       canvas.height = 630;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Navy-to-teal celebratory backdrop
+      // Navy-to-teal celebratory backdrop matching the Unlocked Achievement preview
       const bg = ctx.createLinearGradient(0, 0, 1200, 630);
       bg.addColorStop(0, '#0b2035');
       bg.addColorStop(0.55, '#0f2942');
       bg.addColorStop(1, '#0f5e59');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1200, 630);
-
-      // Subtle card surface
-      drawRoundedRect(ctx, 48, 48, 1104, 534, 28);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.98)';
-      ctx.fill();
 
       // Load earned badge artwork
       const img = new Image();
@@ -166,43 +181,62 @@ export function ShareAchievementScreen({
 
       // Left image frame
       ctx.save();
-      drawRoundedRect(ctx, 90, 95, 420, 420, 24);
+      drawRoundedRect(ctx, 72, 130, 350, 350, 32);
       ctx.clip();
       if (img.naturalWidth > 0) {
-        ctx.drawImage(img, 90, 95, 420, 420);
+        ctx.drawImage(img, 72, 130, 350, 350);
       } else {
         ctx.fillStyle = tier.accentHex;
-        ctx.fillRect(90, 95, 420, 420);
+        ctx.fillRect(72, 130, 350, 350);
       }
       ctx.restore();
 
-      // Thin border around artwork
-      drawRoundedRect(ctx, 90, 95, 420, 420, 24);
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 3;
+      // White border around badge artwork
+      drawRoundedRect(ctx, 72, 130, 350, 350, 32);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 5;
       ctx.stroke();
 
-      // Right typography
-      ctx.fillStyle = '#0d9488';
+      // Header text
+      ctx.fillStyle = '#99f6e4';
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Artificial Intelligence Quiz · Tricky Toddlers', 72, 74);
+
+      // Right typography matching Unlocked Achievement preview
+      ctx.fillStyle = '#5eead4';
+      ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText('Unlocked Achievement', 476, 175);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 64px system-ui, -apple-system, sans-serif';
+      ctx.fillText(tier.title, 476, 254);
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = '800 58px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`${finalScore} / 100`, 476, 334);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '500 25px system-ui, -apple-system, sans-serif';
+      const words = tier.message.split(' ');
+      let line = '';
+      let y = 398;
+      for (const word of words) {
+        const testLine = line ? `${line} ${word}` : word;
+        if (ctx.measureText(testLine).width > 650) {
+          ctx.fillText(line, 476, y);
+          line = word;
+          y += 36;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) {
+        ctx.fillText(line, 476, y);
+      }
+
+      ctx.fillStyle = '#99f6e4';
       ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText('Artificial Intelligence Quiz · Tricky Toddlers', 560, 145);
-
-      ctx.fillStyle = '#0f2942';
-      ctx.font = '800 54px system-ui, -apple-system, sans-serif';
-      ctx.fillText(tier.title, 560, 220);
-
-      ctx.fillStyle = tier.accentHex;
-      ctx.font = '800 68px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`${finalScore} / 100`, 560, 310);
-
-      ctx.fillStyle = '#334155';
-      ctx.font = '500 26px system-ui, -apple-system, sans-serif';
-      ctx.fillText('I successfully attempted the AI Quiz', 560, 385);
-      ctx.fillText(`by Tricky Toddlers and earned ${tier.title}!`, 560, 424);
-
-      ctx.fillStyle = '#0f2942';
-      ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-      ctx.fillText(appUrl, 560, 505);
+      ctx.fillText(shareUrl, 72, 566);
 
       const dataUrl = canvas.toDataURL('image/png');
       const link = document.createElement('a');
@@ -379,7 +413,7 @@ export function ShareAchievementScreen({
               </span>
               <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 p-2 pl-3.5">
                 <span className="text-xs sm:text-sm font-medium text-slate-700 truncate flex-1 select-all">
-                  {appUrl}
+                  {shareUrl}
                 </span>
                 <button
                   type="button"
@@ -403,9 +437,14 @@ export function ShareAchievementScreen({
 
             {/* LinkedIn & WhatsApp Share Actions ONLY */}
             <div className="space-y-2.5 pt-1">
-              <span className="text-sm font-semibold text-[#0f2942] block">
-                Share Directly On
-              </span>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold text-[#0f2942]">
+                  Share Directly On
+                </span>
+                <span className="text-xs text-slate-500">
+                  Link automatically shows your badge preview card
+                </span>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <a
                   href={linkedInShareUrl}

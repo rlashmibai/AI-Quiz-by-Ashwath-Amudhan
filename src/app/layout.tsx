@@ -10,7 +10,16 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
+const DEFAULT_ORIGIN =
+  process.env.NEXT_PUBLIC_APP_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : 'https://ai-quiz-sigma.vercel.app');
+
 export const metadata: Metadata = {
+  metadataBase: new URL(DEFAULT_ORIGIN),
   title: 'Artificial Intelligence Quiz by Tricky Toddlers',
   description:
     'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the School Educarnival.',
@@ -32,12 +41,21 @@ export const metadata: Metadata = {
     description:
       'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the School Educarnival.',
     type: 'website',
+    images: [
+      {
+        url: '/api/og',
+        width: 1200,
+        height: 630,
+        alt: 'Artificial Intelligence Quiz by Tricky Toddlers',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Artificial Intelligence Quiz by Tricky Toddlers',
     description:
       'Artificial Intelligence Quiz by Tricky Toddlers for parents, teachers, and students at the School Educarnival.',
+    images: ['/api/og'],
   },
 };
 
