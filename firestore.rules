@@ -1,0 +1,84 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'rlashmi086@gmail.com';
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'playerName',
+          'score',
+          'earnedPoints',
+          'maxPoints',
+          'tierId',
+          'tierTitle',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'playerName',
+          'score',
+          'earnedPoints',
+          'maxPoints',
+          'tierId',
+          'tierTitle',
+          'createdAt'
+        ]) &&
+        data.playerName is string &&
+        data.playerName.size() >= 1 &&
+        data.playerName.size() <= 40 &&
+        data.score is int &&
+        data.score >= 0 &&
+        data.score <= 100 &&
+        data.earnedPoints is int &&
+        data.earnedPoints >= 0 &&
+        data.earnedPoints <= 210 &&
+        data.maxPoints is int &&
+        data.maxPoints >= 10 &&
+        data.maxPoints <= 210 &&
+        data.tierId is string &&
+        data.tierId.size() >= 3 &&
+        data.tierId.size() <= 20 &&
+        data.tierId in ['explorer', 'beginner', 'learner', 'enthusiast', 'expert', 'champion'] &&
+        data.tierTitle is string &&
+        data.tierTitle.size() >= 3 &&
+        data.tierTitle.size() <= 32 &&
+        data.createdAt == request.time;
+    }
+
+    // Connection health check path used by startup testConnection()
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Public booth leaderboard entries (create-only for players, bounded reads, immutable scores)
+    match /leaderboard_entries/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if request.query.limit != null && request.query.limit <= 30;
+      allow create: if isValidId(entryId) && isValidLeaderboardEntry(incoming());
+      allow update: if false;
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+  }
+}

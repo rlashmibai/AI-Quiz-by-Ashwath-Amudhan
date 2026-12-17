@@ -384,10 +384,10 @@ export function CaptchaPairsChallenge({
               <div className="space-y-2 min-w-0 flex-1">
                 <p className="text-sm sm:text-lg font-bold leading-snug">
                   {passed
-                    ? 'Correct Answer! All pairs matched! (+10 / 10 pts)'
+                    ? 'Correct! All pairs matched!'
                     : pointsEarned > 0
-                    ? `Nice Try! Partial Credit (+${pointsEarned} / 10 pts)`
-                    : 'Not quite! (0 / 10 pts) Here are the correct matches:'}
+                    ? 'Partially Correct!'
+                    : 'Incorrect! Here are the correct matches:'}
                 </p>
                 {explanation && (
                   <p className="text-xs sm:text-sm leading-snug opacity-95">

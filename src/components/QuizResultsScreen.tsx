@@ -14,7 +14,9 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { AchievementTier, getAchievementTier } from '@/lib/achievements';
+import { LeaderboardEntry, sanitizePlayerName } from '@/lib/leaderboard';
 import { playCelebrationSound, playTapSound } from '@/lib/quizAudio';
+import { LiveLeaderboardCard } from './LiveLeaderboardCard';
 
 function AchievementIcon({ id }: { id: AchievementTier['id'] }) {
   switch (id) {
@@ -100,6 +102,11 @@ interface QuizResultsScreenProps {
   finalScore: number;
   earnedPoints?: number;
   maxPoints?: number;
+  playerName?: string;
+  leaderboardEntries?: LeaderboardEntry[];
+  leaderboardLoading?: boolean;
+  leaderboardError?: string | null;
+  currentEntryId?: string | null;
   onShareScore: () => void;
   onRestartQuiz: () => void;
 }
@@ -108,10 +115,16 @@ export function QuizResultsScreen({
   finalScore,
   earnedPoints,
   maxPoints,
+  playerName,
+  leaderboardEntries = [],
+  leaderboardLoading = false,
+  leaderboardError = null,
+  currentEntryId = null,
   onShareScore,
   onRestartQuiz,
 }: QuizResultsScreenProps) {
   const tier = getAchievementTier(finalScore);
+  const displayName = playerName ? sanitizePlayerName(playerName) : '';
 
   useEffect(() => {
     playCelebrationSound(tier.showConfetti);
@@ -140,7 +153,7 @@ export function QuizResultsScreen({
               id="quiz-completed-title"
               className="font-display text-2xl sm:text-3xl md:text-4xl font-extrabold"
             >
-              Quiz Completed!
+              {displayName ? `Great Job, ${displayName}!` : 'Quiz Completed!'}
             </h1>
           </div>
 
@@ -181,7 +194,7 @@ export function QuizResultsScreen({
           <div className="md:col-span-7 flex flex-col items-center md:items-start justify-center text-center md:text-left space-y-4 sm:space-y-5 md:px-2">
             <div>
               <p className="text-base sm:text-xl md:text-2xl font-semibold text-slate-500">
-                Your Score
+                {displayName ? `${displayName}'s Score` : 'Your Score'}
               </p>
               <div
                 className={`mt-1 font-display text-5xl sm:text-6xl md:text-7xl font-extrabold tabular-nums ${tier.scoreColorClass}`}
@@ -244,6 +257,16 @@ export function QuizResultsScreen({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Live Booth Leaderboard Section */}
+        <div className="px-4 pb-5 sm:px-6 sm:pb-6 md:px-8 md:pb-8">
+          <LiveLeaderboardCard
+            entries={leaderboardEntries}
+            loading={leaderboardLoading}
+            errorMessage={leaderboardError}
+            highlightEntryId={currentEntryId}
+          />
         </div>
       </motion.section>
     </main>

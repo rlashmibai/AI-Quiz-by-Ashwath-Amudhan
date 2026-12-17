@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "A single completed quiz score entry displayed on the live All-Time Top 10 booth leaderboard.",
+      "type": "object",
+      "properties": {
+        "playerName": {
+          "type": "string",
+          "description": "Display name entered by the visitor before starting Question 1.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "score": {
+          "type": "number",
+          "description": "Final quiz score scaled out of 100 (integer 0 to 100)."
+        },
+        "earnedPoints": {
+          "type": "number",
+          "description": "Total raw points earned across all quiz questions (0 to 210)."
+        },
+        "maxPoints": {
+          "type": "number",
+          "description": "Maximum possible raw points for the quiz attempt (210)."
+        },
+        "tierId": {
+          "type": "string",
+          "description": "Achievement level identifier unlocked by the score.",
+          "enum": ["explorer", "beginner", "learner", "enthusiast", "expert", "champion"],
+          "maxLength": 20
+        },
+        "tierTitle": {
+          "type": "string",
+          "description": "Human-readable achievement level title unlocked by the score.",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the score entry was recorded."
+        }
+      },
+      "required": [
+        "playerName",
+        "score",
+        "earnedPoints",
+        "maxPoints",
+        "tierId",
+        "tierTitle",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leaderboard_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public All-Time Top 10 booth leaderboard entries synced across all devices."
+    }
+  }
+}

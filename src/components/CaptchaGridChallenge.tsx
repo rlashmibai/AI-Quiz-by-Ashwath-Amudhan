@@ -300,14 +300,14 @@ export function CaptchaGridChallenge({
               <div className="space-y-1 min-w-0">
                 <p className="text-sm sm:text-lg font-bold leading-snug">
                   {passed
-                    ? 'Correct Answer! (+10 / 10 pts)'
+                    ? 'Correct!'
                     : pointsEarned > 0
-                    ? `Nice Try! Partial Credit (+${pointsEarned} / 10 pts)`
-                    : 'Not quite! (0 / 10 pts) Correct answers are green.'}
+                    ? 'Partially Correct!'
+                    : 'Incorrect! Correct answers are highlighted in green.'}
                 </p>
                 {pointsEarned > 0 && !passed && (
                   <p className="text-xs sm:text-sm font-semibold opacity-90">
-                    All correct tiles are highlighted in green.
+                    All correct tiles are highlighted in green, with any missed ones labeled.
                   </p>
                 )}
                 {explanation && (
@@ -384,6 +384,11 @@ export function CaptchaGridChallenge({
                   >
                     <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[3]" />
                   </motion.span>
+                )}
+                {verified && tile.isCorrect && !isSelected && (
+                  <span className="absolute top-1 left-1 sm:top-1.5 sm:left-1.5 px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold leading-none z-10">
+                    Missed
+                  </span>
                 )}
                 {verified && tile.isCorrect && (
                   <motion.span

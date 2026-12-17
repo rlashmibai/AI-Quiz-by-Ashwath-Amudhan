@@ -26,10 +26,18 @@ import {
   playTapSound,
   setQuizMuted,
 } from '@/lib/quizAudio';
+import {
+  LeaderboardEntry,
+  sanitizePlayerName,
+  submitLeaderboardScore,
+  subscribeTopLeaderboard,
+} from '@/lib/leaderboard';
 import { CaptchaGridChallenge, GridSavedState } from './CaptchaGridChallenge';
 import { CaptchaPairsChallenge, PairsSavedState } from './CaptchaPairsChallenge';
 import { CaptchaSequenceChallenge, SequenceSavedState } from './CaptchaSequenceChallenge';
 import { CorrectAnswerConfetti } from './CorrectAnswerConfetti';
+import { LiveLeaderboardCard } from './LiveLeaderboardCard';
+import { PlayerNameModal } from './PlayerNameModal';
 import {
   FullscreenButton,
   InstalledNoticeBanner,
@@ -138,6 +146,15 @@ export function QuizApp() {
   const [totalPoints, setTotalPoints] = useState(0);
   const [confettiBurstKey, setConfettiBurstKey] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [playerName, setPlayerName] = useState('');
+  const [showNameModal, setShowNameModal] = useState(false);
+  const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(true);
+  const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
+  const [currentLeaderboardEntryId, setCurrentLeaderboardEntryId] = useState<string | null>(null);
+
+  const maxPoints = totalQuestions * 10;
+  const scaledScore = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100) : 0;
 
   const {
     isInstallable,
@@ -156,11 +173,60 @@ export function QuizApp() {
 
   const advancingRef = useRef(false);
   const scoredQuestionIdsRef = useRef<Set<number>>(new Set());
+  const submittedAttemptRef = useRef(false);
   const currentIndexRef = useRef<number>(currentIndex);
 
   useEffect(() => {
     currentIndexRef.current = currentIndex;
   }, [currentIndex]);
+
+  useEffect(() => {
+    if (phase !== 'welcome' && phase !== 'results') return;
+    setLeaderboardLoading(true);
+    setLeaderboardError(null);
+
+    const unsubscribe = subscribeTopLeaderboard(
+      (entries) => {
+        setLeaderboardEntries(entries);
+        setLeaderboardLoading(false);
+        setLeaderboardError(null);
+      },
+      (err) => {
+        setLeaderboardLoading(false);
+        setLeaderboardError(err.message || 'Failed to sync leaderboard');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'results' || submittedAttemptRef.current) return;
+    const cleanedName = sanitizePlayerName(playerName);
+    if (!cleanedName) return;
+
+    submittedAttemptRef.current = true;
+    let cancelled = false;
+
+    submitLeaderboardScore({
+      playerName: cleanedName,
+      score: scaledScore,
+      earnedPoints: totalPoints,
+      maxPoints,
+    })
+      .then((entryId) => {
+        if (!cancelled) {
+          setCurrentLeaderboardEntryId(entryId);
+        }
+      })
+      .catch((err) => {
+        console.error('Unable to submit score to leaderboard:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [phase, playerName, scaledScore, totalPoints, maxPoints]);
 
   const pushQuizHistory = useCallback((nextPhase: QuizPhase, nextIndex: number) => {
     if (typeof window === 'undefined') return;
@@ -281,14 +347,25 @@ export function QuizApp() {
 
   const handleOpenIntroRating = () => {
     playTapSound();
+    setShowNameModal(false);
     setPhase('intro-rating');
     pushQuizHistory('intro-rating', 0);
   };
 
-  const handleStartQuiz = () => {
+  const handleRequestStartQuiz = () => {
     playTapSound();
+    setShowNameModal(true);
+  };
+
+  const handleConfirmPlayerName = (confirmedName: string) => {
+    const safeName = sanitizePlayerName(confirmedName);
+    if (!safeName) return;
     advancingRef.current = false;
     scoredQuestionIdsRef.current = new Set();
+    submittedAttemptRef.current = false;
+    setPlayerName(safeName);
+    setShowNameModal(false);
+    setCurrentLeaderboardEntryId(null);
     setShuffleSeed(Math.floor(Math.random() * 100000) + 1);
     setAnswersById({});
     setCurrentIndex(0);
@@ -302,6 +379,10 @@ export function QuizApp() {
     playTapSound();
     advancingRef.current = false;
     scoredQuestionIdsRef.current = new Set();
+    submittedAttemptRef.current = false;
+    setPlayerName('');
+    setShowNameModal(false);
+    setCurrentLeaderboardEntryId(null);
     setAnswersById({});
     setCurrentIndex(0);
     setTotalPoints(0);
@@ -472,21 +553,28 @@ export function QuizApp() {
             </div>
           </div>
 
-          {/* Right / Bottom Achievement Levels Showcase */}
-          <div className="min-[820px]:landscape:col-span-6 lg:col-span-6 bg-slate-50/70 p-4 sm:p-6 lg:p-8 flex flex-col justify-center">
-            <div className="space-y-3 sm:space-y-4">
-              <div className="flex items-center justify-between gap-2 pr-10 min-[820px]:landscape:pr-14 lg:pr-14">
-                <div>
-                  <h2 className="font-display text-lg sm:text-2xl font-bold text-[#0f2942]">
-                    AI Achievement Levels
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 font-medium">
-                    Earn your title based on your final score out of 100
-                  </p>
-                </div>
+          {/* Right / Bottom Live Booth Leaderboard & Achievement Levels Showcase */}
+          <div className="min-[820px]:landscape:col-span-6 lg:col-span-6 bg-slate-50/70 p-4 sm:p-6 lg:p-7 flex flex-col justify-center gap-4 sm:gap-5">
+            <div className="min-[820px]:landscape:pr-12 lg:pr-14">
+              <LiveLeaderboardCard
+                entries={leaderboardEntries}
+                loading={leaderboardLoading}
+                errorMessage={leaderboardError}
+                compact
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="font-display text-base sm:text-lg font-bold text-[#0f2942]">
+                  AI Achievement Levels
+                </h2>
+                <p className="text-xs text-slate-600 font-medium">
+                  Score out of 100
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {WELCOME_ACHIEVEMENT_TIERS.map((tier, idx) => {
                   const TierIcon = tier.Icon;
                   return (
@@ -500,19 +588,19 @@ export function QuizApp() {
                         damping: 26,
                         delay: 0.04 * idx,
                       }}
-                      className={`rounded-2xl border p-3 sm:p-3.5 flex items-center gap-3 shadow-xs ${tier.cardClass}`}
+                      className={`rounded-xl border p-2.5 flex items-center gap-2.5 shadow-xs ${tier.cardClass}`}
                     >
                       <div
-                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${tier.iconClass}`}
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 shadow-xs ${tier.iconClass}`}
                         aria-hidden="true"
                       >
-                        <TierIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                        <TierIcon className="w-4 h-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className={`text-xs sm:text-sm font-extrabold tabular-nums ${tier.rangeClass}`}>
-                          Score {tier.range}
+                        <div className={`text-[11px] font-extrabold tabular-nums ${tier.rangeClass}`}>
+                          {tier.range}
                         </div>
-                        <div className="font-display text-base sm:text-lg font-bold leading-tight truncate">
+                        <div className="font-display text-xs sm:text-sm font-bold leading-tight truncate">
                           {tier.title}
                         </div>
                       </div>
@@ -530,24 +618,32 @@ export function QuizApp() {
   // 1b. Pre-Quiz Project Rating Reminder Screen
   if (phase === 'intro-rating') {
     return (
-      <ProjectRatingEndScreen
-        mode="intro"
-        onStartQuiz={handleStartQuiz}
-      />
+      <>
+        <ProjectRatingEndScreen
+          mode="intro"
+          onStartQuiz={handleRequestStartQuiz}
+        />
+        <PlayerNameModal
+          open={showNameModal}
+          onConfirm={handleConfirmPlayerName}
+          onCancel={() => setShowNameModal(false)}
+        />
+      </>
     );
   }
 
   // 4. Achievement Results Screen & 5. Dedicated Share Page
-  const maxPoints = totalQuestions * 10;
-  const scaledScore =
-    maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100) : 0;
-
   if (phase === 'results') {
     return (
       <QuizResultsScreen
         finalScore={scaledScore}
         earnedPoints={totalPoints}
         maxPoints={maxPoints}
+        playerName={playerName}
+        leaderboardEntries={leaderboardEntries}
+        leaderboardLoading={leaderboardLoading}
+        leaderboardError={leaderboardError}
+        currentEntryId={currentLeaderboardEntryId}
         onShareScore={handleOpenShare}
         onRestartQuiz={handleRestartQuiz}
       />
@@ -558,6 +654,7 @@ export function QuizApp() {
     return (
       <ShareAchievementScreen
         finalScore={scaledScore}
+        playerName={playerName}
         onBackToResults={handleBackToResults}
         onRestartQuiz={handleRestartQuiz}
       />
@@ -940,8 +1037,8 @@ function StandardQuestionCard({
             <div className="space-y-1 min-w-0">
               <p className="text-base sm:text-xl font-bold leading-snug">
                 {isCorrectSelection
-                  ? 'Correct Answer! (+10 / 10 pts)'
-                  : `Incorrect! (0 / 10 pts) The correct answer is ${correctOption?.text ?? ''}.`}
+                  ? 'Correct!'
+                  : `Incorrect! The correct answer is ${correctOption?.text ?? ''}.`}
               </p>
 
               {question.explanation && (

@@ -344,10 +344,10 @@ export function CaptchaSequenceChallenge({
               <div className="space-y-2 min-w-0 flex-1">
                 <p className="text-sm sm:text-base font-bold leading-snug">
                   {passed
-                    ? 'Correct Answer! Sequence assembled! (+10 / 10 pts)'
+                    ? 'Correct! Sequence assembled!'
                     : pointsEarned > 0
-                    ? `Nice Try! Partial Credit (+${pointsEarned} / 10 pts)`
-                    : 'Not quite! (0 / 10 pts) Here is the correct order:'}
+                    ? 'Partially Correct!'
+                    : 'Incorrect! Here is the correct order:'}
                 </p>
                 {explanation && (
                   <p className="text-xs sm:text-sm leading-snug opacity-95">
