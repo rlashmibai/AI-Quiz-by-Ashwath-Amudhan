@@ -8,9 +8,6 @@ export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   const scoreParam = request.nextUrl.searchParams.get('score');
-  const rawName = request.nextUrl.searchParams.get('name');
-  const safeName =
-    typeof rawName === 'string' ? rawName.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
   const parsedScore = scoreParam !== null ? Number.parseInt(scoreParam, 10) : Number.NaN;
   const hasScore = Number.isFinite(parsedScore);
   const clampedScore = hasScore ? Math.min(100, Math.max(0, parsedScore)) : 100;
@@ -143,11 +140,7 @@ export async function GET(request: NextRequest) {
                 color: '#5eead4',
               }}
             >
-              {hasScore
-                ? safeName
-                  ? `Unlocked Achievement · ${safeName}`
-                  : 'Unlocked Achievement'
-                : 'Test Your AI Knowledge'}
+              {hasScore ? 'Unlocked Achievement' : 'Test Your AI Knowledge'}
             </div>
 
             <div

@@ -67,18 +67,10 @@ export async function generateMetadata({ searchParams }: HomePageProps): Promise
   }
 
   const clampedScore = Math.min(100, Math.max(0, parsedScore));
-  const rawName = Array.isArray(params?.name) ? params.name[0] : params?.name;
-  const safeName =
-    typeof rawName === 'string' ? rawName.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
   const tier = getAchievementTier(clampedScore);
-  const query = safeName
-    ? `score=${clampedScore}&name=${encodeURIComponent(safeName)}`
-    : `score=${clampedScore}`;
-  const ogImageUrl = `${origin}/api/og?${query}`;
-  const shareUrl = `${origin}/?${query}`;
-  const title = safeName
-    ? `${safeName} earned ${tier.title} (${clampedScore}/100) - Artificial Intelligence Quiz by Tricky Toddlers`
-    : `${tier.title} (${clampedScore}/100) - Artificial Intelligence Quiz by Tricky Toddlers`;
+  const ogImageUrl = `${origin}/api/og?score=${clampedScore}`;
+  const shareUrl = `${origin}/?score=${clampedScore}`;
+  const title = `${tier.title} (${clampedScore}/100) - Artificial Intelligence Quiz by Tricky Toddlers`;
   const description = `${tier.message} Test your AI knowledge at the School Educarnival quiz!`;
 
   return {
@@ -94,9 +86,7 @@ export async function generateMetadata({ searchParams }: HomePageProps): Promise
           url: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: safeName
-            ? `${safeName} - ${tier.title} (${clampedScore}/100) badge for Artificial Intelligence Quiz by Tricky Toddlers`
-            : `${tier.title} (${clampedScore}/100) badge for Artificial Intelligence Quiz by Tricky Toddlers`,
+          alt: `${tier.title} (${clampedScore}/100) badge for Artificial Intelligence Quiz by Tricky Toddlers`,
         },
       ],
     },

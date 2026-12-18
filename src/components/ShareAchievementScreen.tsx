@@ -11,12 +11,10 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ACHIEVEMENT_TIERS, getAchievementTier } from '@/lib/achievements';
-import { sanitizePlayerName } from '@/lib/leaderboard';
 import { playTapSound } from '@/lib/quizAudio';
 
 interface ShareAchievementScreenProps {
   finalScore: number;
-  playerName?: string;
   onBackToResults: () => void;
   onRestartQuiz: () => void;
 }
@@ -87,12 +85,10 @@ function drawRoundedRect(
 
 export function ShareAchievementScreen({
   finalScore,
-  playerName,
   onBackToResults,
   onRestartQuiz,
 }: ShareAchievementScreenProps) {
   const tier = getAchievementTier(finalScore);
-  const safeName = playerName ? sanitizePlayerName(playerName) : '';
   const [appUrl, setAppUrl] = useState(FALLBACK_APP_URL);
   const [copiedPost, setCopiedPost] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -104,26 +100,16 @@ export function ShareAchievementScreen({
     }
   }, []);
 
-  const queryString = safeName
-    ? `score=${finalScore}&name=${encodeURIComponent(safeName)}`
-    : `score=${finalScore}`;
-  const shareUrl = `${appUrl}/?${queryString}`;
-  const defaultMessage = safeName
-    ? `I'm ${safeName}! I completed the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${shareUrl}`
-    : `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${shareUrl}`;
+  const shareUrl = `${appUrl}/?score=${finalScore}`;
+  const defaultMessage = `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${shareUrl}`;
   const [shareMessage, setShareMessage] = useState(defaultMessage);
 
   useEffect(() => {
-    const nextQuery = safeName
-      ? `score=${finalScore}&name=${encodeURIComponent(safeName)}`
-      : `score=${finalScore}`;
-    const nextShareUrl = `${appUrl}/?${nextQuery}`;
+    const nextShareUrl = `${appUrl}/?score=${finalScore}`;
     setShareMessage(
-      safeName
-        ? `I'm ${safeName}! I completed the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${nextShareUrl}`
-        : `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${nextShareUrl}`
+      `I successfully attempted the Artificial Intelligence Quiz by Tricky Toddlers and got ${tier.title} (${finalScore}/100)!\n\nTry the quiz and test your AI skills here:\n${nextShareUrl}`
     );
-  }, [appUrl, finalScore, safeName, tier.title]);
+  }, [appUrl, finalScore, tier.title]);
 
   const linkedInShareUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(
     shareMessage
@@ -153,7 +139,7 @@ export function ShareAchievementScreen({
     setDownloadingImage(true);
     try {
       try {
-        const res = await fetch(`/api/og?${queryString}`);
+        const res = await fetch(`/api/og?score=${finalScore}`);
         if (res.ok) {
           const blob = await res.blob();
           const blobUrl = URL.createObjectURL(blob);
@@ -219,11 +205,7 @@ export function ShareAchievementScreen({
       // Right typography matching Unlocked Achievement preview
       ctx.fillStyle = '#5eead4';
       ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-      ctx.fillText(
-        safeName ? `Unlocked Achievement · ${safeName}` : 'Unlocked Achievement',
-        476,
-        175
-      );
+      ctx.fillText('Unlocked Achievement', 476, 175);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 64px system-ui, -apple-system, sans-serif';
@@ -310,7 +292,7 @@ export function ShareAchievementScreen({
 
               <div className="text-center sm:text-left space-y-1.5 min-w-0">
                 <p className="text-xs sm:text-sm font-semibold text-teal-200">
-                  {safeName ? `Unlocked Achievement · ${safeName}` : 'Unlocked Achievement'}
+                  Unlocked Achievement
                 </p>
                 <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white leading-tight text-balance">
                   {tier.title}

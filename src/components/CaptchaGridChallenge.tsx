@@ -281,7 +281,7 @@ export function CaptchaGridChallenge({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 360, damping: 24 }}
             aria-live="polite"
-            className={`relative z-10 rounded-2xl border p-3 sm:p-4 space-y-2.5 sm:space-y-3 ${
+            className={`relative z-10 flex-1 flex flex-col justify-between gap-4 rounded-2xl border p-4 sm:p-5 lg:p-6 ${
               passed
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
                 : pointsEarned > 0
@@ -289,16 +289,16 @@ export function CaptchaGridChallenge({
                 : 'bg-red-50 border-red-300 text-red-950'
             }`}
           >
-            <div className="flex items-start gap-2.5">
+            <div className="flex items-start gap-3">
               {passed ? (
-                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-700 shrink-0 mt-0.5" />
               ) : pointsEarned > 0 ? (
-                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7 text-amber-700 shrink-0 mt-0.5" />
               ) : (
-                <XCircle className="w-5 h-5 sm:w-6 sm:h-6 text-red-700 shrink-0 mt-0.5" />
+                <XCircle className="w-6 h-6 sm:w-7 sm:h-7 text-red-700 shrink-0 mt-0.5" />
               )}
-              <div className="space-y-1 min-w-0">
-                <p className="text-sm sm:text-lg font-bold leading-snug">
+              <div className="space-y-2 min-w-0">
+                <p className="text-lg sm:text-xl lg:text-2xl font-bold leading-snug">
                   {passed
                     ? 'Correct!'
                     : pointsEarned > 0
@@ -306,12 +306,12 @@ export function CaptchaGridChallenge({
                     : 'Incorrect! Correct answers are highlighted in green.'}
                 </p>
                 {pointsEarned > 0 && !passed && (
-                  <p className="text-xs sm:text-sm font-semibold opacity-90">
+                  <p className="text-sm sm:text-base font-semibold opacity-90">
                     All correct tiles are highlighted in green, with any missed ones labeled.
                   </p>
                 )}
                 {explanation && (
-                  <p className="text-xs sm:text-base leading-snug opacity-95">
+                  <p className="text-sm sm:text-lg lg:text-xl leading-relaxed opacity-95">
                     {explanation}
                   </p>
                 )}
@@ -322,10 +322,10 @@ export function CaptchaGridChallenge({
               whileTap={{ scale: 0.95 }}
               type="button"
               onClick={onProceedNext}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[48px] px-5 py-2 text-sm sm:text-base font-semibold text-white bg-[#0f2942] hover:bg-[#163a5c] rounded-xl transition-colors cursor-pointer"
+              className="mt-auto w-full inline-flex items-center justify-center gap-2 min-h-[48px] sm:min-h-[54px] px-5 py-2.5 text-base sm:text-lg font-semibold text-white bg-[#0f2942] hover:bg-[#163a5c] rounded-xl transition-colors cursor-pointer"
             >
               <span>{isLastQuestion ? 'View Score' : 'Next Question'}</span>
-              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+              <ArrowRight className="w-5 h-5" />
             </motion.button>
           </motion.div>
         )}

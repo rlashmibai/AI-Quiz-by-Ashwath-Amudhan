@@ -325,7 +325,7 @@ export function CaptchaSequenceChallenge({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 360, damping: 24 }}
             aria-live="polite"
-            className={`rounded-2xl border p-3 sm:p-3.5 space-y-2.5 ${
+            className={`flex-1 flex flex-col justify-between gap-3 rounded-2xl border p-3.5 sm:p-4 ${
               passed
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
                 : pointsEarned > 0
@@ -335,14 +335,14 @@ export function CaptchaSequenceChallenge({
           >
             <div className="flex items-start gap-2.5">
               {passed ? (
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-700 shrink-0 mt-0.5" />
               ) : pointsEarned > 0 ? (
-                <CheckCircle2 className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 text-amber-700 shrink-0 mt-0.5" />
               ) : (
-                <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                <XCircle className="w-5 h-5 sm:w-6 sm:h-6 text-red-700 shrink-0 mt-0.5" />
               )}
               <div className="space-y-2 min-w-0 flex-1">
-                <p className="text-sm sm:text-base font-bold leading-snug">
+                <p className="text-base sm:text-lg font-bold leading-snug">
                   {passed
                     ? 'Correct! Sequence assembled!'
                     : pointsEarned > 0
@@ -350,7 +350,7 @@ export function CaptchaSequenceChallenge({
                     : 'Incorrect! Here is the correct order:'}
                 </p>
                 {explanation && (
-                  <p className="text-xs sm:text-sm leading-snug opacity-95">
+                  <p className="text-sm sm:text-base leading-relaxed opacity-95">
                     {explanation}
                   </p>
                 )}
@@ -390,7 +390,7 @@ export function CaptchaSequenceChallenge({
               whileTap={{ scale: 0.95 }}
               type="button"
               onClick={onProceedNext}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[46px] px-5 py-2 text-sm sm:text-base font-semibold text-white bg-[#0f2942] hover:bg-[#163a5c] rounded-xl transition-colors cursor-pointer"
+              className="mt-auto w-full inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[48px] px-5 py-2 text-sm sm:text-base font-semibold text-white bg-[#0f2942] hover:bg-[#163a5c] rounded-xl transition-colors cursor-pointer"
             >
               <span>{isLastQuestion ? 'View Score' : 'Next Question'}</span>
               <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
