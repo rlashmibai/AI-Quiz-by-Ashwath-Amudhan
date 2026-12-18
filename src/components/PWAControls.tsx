@@ -259,11 +259,8 @@ export function InstallPermissionPromptBar({
     >
       <div className="min-w-0">
         <p className="text-sm font-bold leading-snug">
-          Install {APP_DISPLAY_NAME}?
-        </p>
-        <p className="text-xs text-teal-100/90 leading-snug mt-0.5">
           {isInstallable
-            ? 'Create a Desktop / Home Screen shortcut.'
+            ? 'Install Home Screen / Desktop shortcut'
             : 'Use the Install icon in your address bar to create a shortcut.'}
         </p>
       </div>
