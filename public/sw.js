@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ai-quiz-offline-v18';
+const CACHE_NAME = 'ai-quiz-offline-v19';
 
 const IS_DEV_HOST =
   self.location.hostname === 'localhost' ||

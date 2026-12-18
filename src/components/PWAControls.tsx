@@ -255,17 +255,17 @@ export function InstallPermissionPromptBar({
       transition={{ type: 'spring', stiffness: 360, damping: 28 }}
       role="region"
       aria-label="Install app permission prompt"
-      className="fixed bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-40 max-w-md rounded-2xl bg-[#0f2942] text-white border border-teal-300/30 shadow-xl p-4 flex items-center justify-between gap-3"
+      className="fixed bottom-3 right-3 sm:right-5 sm:bottom-5 z-40 w-fit max-w-[calc(100vw-1.5rem)] sm:max-w-xs rounded-xl bg-[#0f2942] text-white border border-teal-300/30 shadow-xl px-3 py-2.5 flex items-center justify-between gap-2.5"
     >
       <div className="min-w-0">
-        <p className="text-sm font-bold leading-snug">
+        <p className="text-xs sm:text-[13px] font-semibold leading-tight">
           {isInstallable
             ? 'Install Home Screen / Desktop shortcut'
             : 'Use the Install icon in your address bar to create a shortcut.'}
         </p>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         {isInstallable && (
           <button
             type="button"
@@ -273,7 +273,7 @@ export function InstallPermissionPromptBar({
               playTapSound();
               void onInstall();
             }}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-[#0f2942] text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-300 hover:bg-amber-200 text-[#0f2942] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
           >
             Yes, Install
           </button>
@@ -282,9 +282,9 @@ export function InstallPermissionPromptBar({
           type="button"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss install prompt"
-          className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
         >
-          <X className="w-4 h-4" />
+          <X className="w-3.5 h-3.5" />
         </button>
       </div>
     </motion.div>
